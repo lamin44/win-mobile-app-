@@ -14,7 +14,14 @@ jobs:
         with:
           flutter-version: '3.24.0'
           channel: 'stable'
-          flutter create . --platforms=android
+      - name: Generate Android project & keep Win Mobile files
+        run: |
+          cp pubspec.yaml /tmp/pubspec.yaml
+          cp lib/main.dart /tmp/main.dart
+          flutter create . --platforms=android --org com.winmobile --project-name win_mobile_app --overwrite
+          cp /tmp/pubspec.yaml pubspec.yaml
+          mkdir -p lib
+          cp /tmp/main.dart lib/main.dart
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
