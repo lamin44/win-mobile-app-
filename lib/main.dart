@@ -1,15 +1,13 @@
-import 'dart:convert';
-import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:win_mobile_app/detail_page.dart';
 
-void main() => runApp(const WinMobileApp());
+void main() => runApp(const WinMobileGlassDemoApp());
 
-class WinMobileApp extends StatelessWidget {
-  const WinMobileApp({super.key});
+class WinMobileGlassDemoApp extends StatelessWidget {
+  const WinMobileGlassDemoApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -28,164 +26,21 @@ class WinMobileApp extends StatelessWidget {
       darkTheme: ThemeData.dark(useMaterial3: true).copyWith(
         scaffoldBackgroundColor: const Color(0xFF090D14),
       ),
-      home: CatalogHomePage(isNight: isNight),
+      home: GlassCounterHome(isNight: isNight),
     );
   }
 }
 
-class PhonePost {
-  final String title;
-  final List<String> images;
-  final String price;
-  final String summary;
-  final String postUrl;
-
-  PhonePost({
-    required this.title,
-    required this.images,
-    required this.price,
-    required this.summary,
-    required this.postUrl,
-  });
-
-  String get primaryImage => images.isNotEmpty ? images.first : CatalogHomePage.logoUrl;
-  String get secondaryImage => images.length > 1 ? images[1] : primaryImage;
-
-  Map<String, dynamic> toJson() => {
-        'title': title,
-        'images': images,
-        'price': price,
-        'summary': summary,
-        'postUrl': postUrl,
-      };
-
-  factory PhonePost.fromJson(Map<String, dynamic> j) {
-    final rawImgs =
-        (j['images'] as List?)?.map((e) => e.toString()).where((e) => e.isNotEmpty).toList() ?? [];
-    if (rawImgs.isEmpty && (j['imageUrl'] ?? '').toString().isNotEmpty) {
-      rawImgs.add(j['imageUrl'].toString());
-    }
-    return PhonePost(
-      title: (j['title'] ?? 'Phone').toString(),
-      images: rawImgs,
-      price: (j['price'] ?? 'Contact').toString(),
-      summary: (j['summary'] ?? '').toString(),
-      postUrl: (j['postUrl'] ?? 'https://winmobile00.blogspot.com/?m=1').toString(),
-    );
-  }
-}
-
-class CatalogHomePage extends StatefulWidget {
+class GlassCounterHome extends StatelessWidget {
   final bool isNight;
-  const CatalogHomePage({super.key, required this.isNight});
+  const GlassCounterHome({super.key, required this.isNight});
 
-  static const feedUrl =
-      'https://winmobile00.blogspot.com/feeds/posts/default?alt=json&max-results=50';
-  static const logoUrl =
-      'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhpL3XP7NmtqjEZHQ0TJsQyiNJJs2y0Ra0zgm1n8IbTadoTjXjPcfV2dq-ohciF2OmrPlYs_GXao83Yo7Pq0fSaawTQB2EagkU_1QOgWYsoc8HakidFMEXAaAoLm2JSOMNGJnEEXhm9TwaVQKLIH1XDR7Q4ZeVmbHu7hdLenPiC7j2qyOMer8XVW0d71AE/s600/1000740264.png';
-
-  @override
-  State<CatalogHomePage> createState() => _CatalogHomePageState();
-}
-
-class _CatalogHomePageState extends State<CatalogHomePage> {
-  late Future<List<PhonePost>> _postsFuture;
-  String? _statusNote;
-
-  @override
-  void initState() {
-    super.initState();
-    _postsFuture = loadPosts();
-  }
-
-  Future<File> _cacheFile() async {
-    final dir = Directory('${Directory.systemTemp.path}/win_mobile_cache');
-    if (!await dir.exists()) {
-      await dir.create(recursive: true);
-    }
-    return File('${dir.path}/posts_v2.json');
-  }
-
-  Future<List<PhonePost>> _readCache() async {
-    try {
-      final f = await _cacheFile();
-      if (!await f.exists()) return [];
-      final list = jsonDecode(await f.readAsString()) as List;
-      return list.map((e) => PhonePost.fromJson(Map<String, dynamic>.from(e))).toList();
-    } catch (_) {
-      return [];
-    }
-  }
-
-  Future<void> _writeCache(List<PhonePost> posts) async {
-    try {
-      final f = await _cacheFile();
-      await f.writeAsString(jsonEncode(posts.map((e) => e.toJson()).toList()));
-    } catch (_) {}
-  }
-
-  Future<List<PhonePost>> loadPosts() async {
-    try {
-      final res =
-          await http.get(Uri.parse(CatalogHomePage.feedUrl)).timeout(const Duration(seconds: 15));
-      if (res.statusCode != 200) {
-        throw Exception('Feed load failed (${res.statusCode})');
-      }
-      final data = jsonDecode(res.body) as Map<String, dynamic>;
-      final entries = (data['feed']?['entry'] as List?) ?? [];
-
-      final posts = entries.map((e) {
-        final title = (e['title']?['\$t'] ?? 'Phone').toString();
-        final content = (e['content']?['\$t'] ?? e['summary']?['\$t'] ?? '').toString();
-        final imgMatches = RegExp(r'''<img[^>]+src=["']([^"']+)["']''').allMatches(content);
-        final images = imgMatches
-            .map((m) => (m.group(1) ?? '').replaceAll(r'\u003d', '='))
-            .where((u) => u.isNotEmpty)
-            .toSet()
-            .toList();
-
-        final plain = content
-            .replaceAll(RegExp(r'<[^>]*>'), ' ')
-            .replaceAll('&nbsp;', ' ')
-            .replaceAll(RegExp(r'\s+'), ' ')
-            .trim();
-
-        final priceMatch = RegExp(
-          r'(PRICE|ဈေးနှုန်း|စျေးနှုန်း|စျေး|ဈေး)\s*[:\-]?\s*([^\s|]+(?:\s*[^\s|]+)?)',
-          caseSensitive: false,
-        ).firstMatch(plain);
-
-        String postUrl = 'https://winmobile00.blogspot.com/?m=1';
-        for (final l in (e['link'] as List? ?? [])) {
-          if (l['rel'] == 'alternate' && l['href'] != null) {
-            postUrl = l['href'].toString();
-            break;
-          }
-        }
-
-        return PhonePost(
-          title: title,
-          images: images.isEmpty ? [CatalogHomePage.logoUrl] : images,
-          price: priceMatch?.group(2)?.trim() ?? 'Contact',
-          summary: plain,
-          postUrl: postUrl,
-        );
-      }).toList();
-
-      await _writeCache(posts);
-      if (mounted) setState(() => _statusNote = null);
-      return posts;
-    } catch (_) {
-      final cached = await _readCache();
-      if (cached.isNotEmpty) {
-        if (mounted) {
-          setState(() => _statusNote = 'Offline cache ပြနေသည် (Network မရပါ)');
-        }
-        return cached;
-      }
-      rethrow;
-    }
-  }
+  static const demoItems = [
+    ('iPhone 15 Pro', 'Front / Back Glass'),
+    ('Galaxy S24 Ultra', 'Titanium Frame'),
+    ('Pixel 8 Pro', 'Camera Bar View'),
+    ('Redmi Note 13', 'Slim Counter Slot'),
+  ];
 
   Future<void> _openUrl(String url) async {
     final uri = Uri.parse(url);
@@ -196,33 +51,15 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final isNight = widget.isNight;
-    final glassFill =
-        isNight ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.68);
-    final glassBorder =
-        isNight ? Colors.cyanAccent.withOpacity(0.28) : Colors.white.withOpacity(0.92);
+    final glassFill = isNight ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.68);
+    final glassBorder = isNight ? Colors.cyanAccent.withOpacity(0.32) : Colors.white.withOpacity(0.92);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: isNight ? const Color(0xCC0B111C) : const Color(0xCCF4F8FB),
         elevation: 0,
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.network(CatalogHomePage.logoUrl, width: 30, height: 30, fit: BoxFit.cover),
-            ),
-            const SizedBox(width: 10),
-            const Text('Win mobile', style: TextStyle(fontWeight: FontWeight.w700)),
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => setState(() => _postsFuture = loadPosts()),
-          ),
-        ],
+        title: Text(isNight ? 'Win mobile · Night Glass' : 'Win mobile · Day Glass'),
       ),
       body: Container(
         decoration: BoxDecoration(
@@ -243,45 +80,195 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFE8F1EC),
                   borderRadius: BorderRadius.circular(999),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isNight ? const Color(0x3322D3EE) : const Color(0x14000000),
-                      blurRadius: 12,
-                    ),
-                  ],
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: const Text(
+                  'Glass Theme Preview · Feed Off',
+                  style: TextStyle(color: Color(0xFF1B5E20), fontWeight: FontWeight.w700),
+                ),
+              ),
+              Expanded(
+                child: GridView.builder(
+                  padding: const EdgeInsets.all(12),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 0.82,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: demoItems.length,
+                  itemBuilder: (context, i) {
+                    final item = demoItems[i];
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        child: InkWell(
+                          onTap: () => showModalBottomSheet(
+                            context: context,
+                            builder: (_) => FlipPreviewSheet(title: item.$1, isNight: isNight),
+                          ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: glassFill,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: glassBorder, width: 1.2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: isNight ? const Color(0x2800E5FF) : const Color(0x180F172A),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: Container(
+                                    width: double.infinity,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Colors.white.withOpacity(isNight ? 0.16 : 0.45),
+                                          Colors.transparent,
+                                        ],
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      Icons.smartphone,
+                                      size: 56,
+                                      color: isNight ? Colors.cyanAccent : const Color(0xFF0284C7),
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(10),
+                                  color: isNight
+                                      ? Colors.black.withOpacity(0.45)
+                                      : Colors.white.withOpacity(0.75),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(item.$1, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                      Text(item.$2, style: const TextStyle(fontSize: 12)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                child: Row(
                   children: [
-                    Icon(Icons.verified_user, color: Color(0xFF2E7D32), size: 18),
-                    SizedBox(width: 6),
-                    Text(
-                      'အာမခံ : Software + Hardware (တစ်ပတ်)',
-                      style: TextStyle(color: Color(0xFF1B5E20), fontWeight: FontWeight.w700),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => _openUrl('tel:09692583793'),
+                        child: const Text('Ph / Viber'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.tonal(
+                        onPressed: () => _openUrl('https://t.me/mickyway00'),
+                        child: const Text('Telegram'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      onPressed: () async {
+                        await Clipboard.setData(const ClipboardData(text: 'wxid_88x5114sch6622'));
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('WeChat ID copied')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.copy),
                     ),
                   ],
                 ),
               ),
-              if (_statusNote != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                  child: Text(_statusNote!, style: const TextStyle(fontSize: 12, color: Colors.amber)),
-                ),
-              Expanded(
-                child: FutureBuilder<List<PhonePost>>(
-                  future: _postsFuture,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (snapshot.hasError) {
-  return Padding(
-    padding: const EdgeInsets.all(16),
-    child: Center(
-      child: Text(
-        'Feed load failed: ${snapshot.error}',
-        textAlign: TextAlign.center,
+            ],
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class FlipPreviewSheet extends StatefulWidget {
+  final String title;
+  final bool isNight;
+  const FlipPreviewSheet({super.key, required this.title, required this.isNight});
+
+  @override
+  State<FlipPreviewSheet> createState() => _FlipPreviewSheetState();
+}
+
+class _FlipPreviewSheetState extends State<FlipPreviewSheet> {
+  bool _back = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 14),
+          GestureDetector(
+            onTap: () => setState(() => _back = !_back),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: _back ? math.pi : 0),
+              duration: const Duration(milliseconds: 400),
+              builder: (context, angle, _) {
+                final isUnder = angle > math.pi / 2;
+                return Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0012)
+                    ..rotateY(angle),
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.identity()..rotateY(isUnder ? math.pi : 0),
+                    child: Container(
+                      height: 170,
+                      width: double.infinity,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        color: widget.isNight ? const Color(0xFF142238) : const Color(0xFFDCEAF5),
+                        border: Border.all(
+                          color: widget.isNight ? Colors.cyanAccent : Colors.white,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: InteractiveViewer(
+                        child: Text(
+                          _back ? 'BACK GLASS VIEW' : 'FRONT GLASS VIEW',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text('Tap card to flip · Pinch to zoom'),
+        ],
+      ),
+    );
+  }
 }
