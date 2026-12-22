@@ -343,3 +343,5 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
                                             errorBuilder: (_, __, ___) => Image.network(
                                               CatalogHomePage.logoUrl,
                                               fit: BoxFit.cover,
+                                              ),
+),
