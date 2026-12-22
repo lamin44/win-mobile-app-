@@ -97,9 +97,6 @@ class OfflineStorefrontPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glassFill = isNight ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.76);
-    final glassBorder = isNight ? const Color(0xFF38BDF8) : Colors.white;
-
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -107,7 +104,7 @@ class OfflineStorefrontPage extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isNight
-                ? const [Color(0xFF050A12), Color(0xFF0C1A2E), Color(0xFF050A12)]
+                ? const [Color(0xFF040811), Color(0xFF0B182B), Color(0xFF040811)]
                 : const [Color(0xFFF3F8FC), Color(0xFFE1EEF7), Color(0xFFD0E3F0)],
           ),
         ),
@@ -115,133 +112,151 @@ class OfflineStorefrontPage extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(14),
             children: [
-              // Top WIN Mobile Banner
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFACC15),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFF38BDF8), width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isNight ? const Color(0x4438BDF8) : const Color(0x22000000),
-                      blurRadius: 16,
+              // 3D Beveled WIN Mobile Banner
+              _GlassBevelFrame(
+                radius: 22,
+                borderColor: const Color(0xFF60A5FA),
+                glowColor: isNight ? const Color(0x5538BDF8) : const Color(0x22000000),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFFDE047), Color(0xFFFACC15), Color(0xFFEAB308)],
                     ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    const Text(
-                      'WIN Mobile',
-                      style: TextStyle(
-                        color: Color(0xFF0B1320),
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.6,
+                  ),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'WIN Mobile',
+                        style: TextStyle(
+                          color: Color(0xFF0B1320),
+                          fontSize: 30,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.6,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'အာမခံ second ဖုန်းရောင်းဝယ်ရေး',
-                      style: TextStyle(
-                        color: Color(0xFF111827),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: 4),
+                      const Text(
+                        'အာမခံ second ဖုန်းရောင်းဝယ်ရေး',
+                        style: TextStyle(
+                          color: Color(0xFF111827),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0F172A),
-                        borderRadius: BorderRadius.circular(999),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: Colors.white30),
+                        ),
+                        child: const Text(
+                          '09-692583793  ·  Viber  ·  Telegram',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                        ),
                       ),
-                      child: const Text(
-                        '09-692583793  ·  Viber  ·  Telegram',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
-              // Glass Counter Shelf
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: isNight
-                            ? [const Color(0xFF133B5C), const Color(0xFF0A192F)]
-                            : [const Color(0xFFDCEEFB), const Color(0xFFBFE0F7)],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: glassBorder.withOpacity(0.75), width: 1.5),
+              // 3D Glass Display Counter Shelf
+              _GlassBevelFrame(
+                radius: 22,
+                borderColor: isNight ? const Color(0xFF7DD3FC) : Colors.white,
+                glowColor: isNight ? const Color(0x5500E5FF) : const Color(0x220F172A),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: isNight
+                          ? [const Color(0xFF1A4E7A), const Color(0xFF0D233D), const Color(0xFF071324)]
+                          : [const Color(0xFFE7F4FE), const Color(0xFFC4E2F7), const Color(0xFF9ECAE9)],
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Glass Display Counter',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: isNight ? Colors.cyanAccent : const Color(0xFF0F172A),
-                              ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Glass Display Counter',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: isNight ? Colors.cyanAccent : const Color(0xFF0F172A),
                             ),
-                            Text(
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.black26,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
                               isNight ? 'NIGHT' : 'DAY',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          height: 146,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: shelfItems.length,
-                            separatorBuilder: (_, __) => const SizedBox(width: 10),
-                            itemBuilder: (context, i) {
-                              final item = shelfItems[i];
-                              return GestureDetector(
-                                onTap: () => showModalBottomSheet(
-                                  context: context,
-                                  builder: (_) => SlotFlipSheet(slot: item, isNight: isNight),
-                                ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 152,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: shelfItems.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 10),
+                          itemBuilder: (context, i) {
+                            final item = shelfItems[i];
+                            return GestureDetector(
+                              onTap: () => showModalBottomSheet(
+                                context: context,
+                                builder: (_) => SlotFlipSheet(slot: item, isNight: isNight),
+                              ),
+                              child: _GlassBevelFrame(
+                                radius: 16,
+                                borderColor: item.accent.withOpacity(0.9),
+                                glowColor: item.accent.withOpacity(0.28),
                                 child: Container(
-                                  width: 104,
+                                  width: 106,
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
-                                    color: glassFill,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: item.accent.withOpacity(0.8)),
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Colors.white.withOpacity(isNight ? 0.16 : 0.65),
+                                        const Color(0xFF0B172A).withOpacity(isNight ? 0.85 : 0.35),
+                                      ],
+                                    ),
                                   ),
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
                                       Container(
-                                        height: 76,
-                                        width: 46,
+                                        height: 82,
+                                        width: 50,
                                         decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(10),
+                                          borderRadius: BorderRadius.circular(11),
                                           gradient: LinearGradient(
                                             begin: Alignment.topLeft,
                                             end: Alignment.bottomRight,
                                             colors: [
-                                              item.accent.withOpacity(0.45),
+                                              item.accent.withOpacity(0.65),
                                               const Color(0xFF0F172A),
                                             ],
                                           ),
-                                          border: Border.all(color: Colors.white54),
+                                          border: Border.all(color: Colors.white70, width: 1.2),
                                         ),
-                                        child: Icon(Icons.smartphone, color: item.accent),
+                                        child: Icon(Icons.smartphone, color: Colors.white),
                                       ),
                                       Text(
                                         item.name,
@@ -256,129 +271,152 @@ class OfflineStorefrontPage extends StatelessWidget {
                                     ],
                                   ),
                                 ),
-                              );
-                            },
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      // Bottom shelf lip (3D counter tray edge)
+                      const SizedBox(height: 8),
+                      Container(
+                        height: 8,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF38BDF8), Color(0xFFE0F2FE), Color(0xFF0284C7)],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
-              // Brand Showcase Box (SAMSUNG / Win Mobile style)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF1D6FE3), Color(0xFF0B2558)],
+              // 3D Brand Showcase Counter (SAMSUNG / Win Mobile)
+              _GlassBevelFrame(
+                radius: 22,
+                borderColor: const Color(0xFF93C5FD),
+                glowColor: const Color(0x662563EB),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF2563EB), Color(0xFF1D4ED8), Color(0xFF091E4A)],
+                    ),
                   ),
-                  border: Border.all(color: const Color(0xFF60A5FA), width: 2),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x552563EB), blurRadius: 20, offset: Offset(0, 8)),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0A2472),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: Colors.white70, width: 1.5),
-                      ),
-                      child: const Text(
-                        'SAMSUNG',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.8,
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 11),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF1E3A8A), Color(0xFF091B57)],
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: Colors.white, width: 1.8),
+                          boxShadow: const [
+                            BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 5)),
+                          ],
+                        ),
+                        child: const Text(
+                          'SAMSUNG',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.8,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white38),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.check_box, color: Colors.white, size: 20),
-                          SizedBox(width: 8),
-                          Text(
-                            'Win Mobile',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.16),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white60),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.check_box, color: Colors.white, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              'Win Mobile',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
-              // Contact Card
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF091526),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.65), width: 1.5),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 4,
-                      child: Column(
-                        children: [
-                          const Text(
-                            'Win mobile',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            alignment: WrapAlignment.center,
-                            children: const [
-                              _MiniBadge(label: 'SAMSUNG', bg: Color(0xFF1D4ED8)),
-                              _MiniBadge(label: 'iOS', bg: Color(0xFF1E293B)),
-                              _MiniBadge(label: 'vivo', bg: Color(0xFF0284C7)),
-                              _MiniBadge(label: 'MI', bg: Color(0xFFEA580C)),
-                            ],
-                          ),
-                        ],
-                      ),
+              // 3D Contact Card
+              _GlassBevelFrame(
+                radius: 22,
+                borderColor: const Color(0xFF38BDF8),
+                glowColor: const Color(0x330284C7),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF102542), Color(0xFF071120)],
                     ),
-                    Container(width: 1, height: 86, color: Colors.white24),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      flex: 6,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('• Ph (or) viber- 09692583793', style: TextStyle(fontSize: 12.5)),
-                          SizedBox(height: 6),
-                          Text('• Tg-@mickyway00', style: TextStyle(fontSize: 12.5)),
-                          SizedBox(height: 6),
-                          Text('• Wechatid- wxid_88x5114sch6622', style: TextStyle(fontSize: 12.5)),
-                        ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 4,
+                        child: Column(
+                          children: [
+                            const Text(
+                              'Win mobile',
+                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              alignment: WrapAlignment.center,
+                              children: const [
+                                _MiniBadge(label: 'SAMSUNG', bg: Color(0xFF1D4ED8)),
+                                _MiniBadge(label: 'iOS', bg: Color(0xFF1E293B)),
+                                _MiniBadge(label: 'vivo', bg: Color(0xFF0284C7)),
+                                _MiniBadge(label: 'MI', bg: Color(0xFFEA580C)),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      Container(width: 1, height: 86, color: Colors.white24),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        flex: 6,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('• Ph (or) viber- 09692583793', style: TextStyle(fontSize: 12.5)),
+                            SizedBox(height: 6),
+                            Text('• Tg-@mickyway00', style: TextStyle(fontSize: 12.5)),
+                            SizedBox(height: 6),
+                            Text('• Wechatid- wxid_88x5114sch6622', style: TextStyle(fontSize: 12.5)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -420,6 +458,89 @@ class OfflineStorefrontPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _GlassBevelFrame extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  final Color borderColor;
+  final Color glowColor;
+
+  const _GlassBevelFrame({
+    required this.child,
+    required this.radius,
+    required this.borderColor,
+    required this.glowColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(color: glowColor, blurRadius: 20, offset: const Offset(0, 10)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Stack(
+            children: [
+              child,
+              // Diagonal glass glare highlight
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(painter: _GlassGlarePainter()),
+                ),
+              ),
+              // Beveled glass border
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(radius),
+                      border: Border.all(color: borderColor.withOpacity(0.85), width: 1.6),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassGlarePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withOpacity(0.32),
+          Colors.white.withOpacity(0.06),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.26, 0.55],
+      ).createShader(Offset.zero & size);
+
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width * 0.65, 0)
+      ..lineTo(size.width * 0.28, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _MiniBadge extends StatelessWidget {
