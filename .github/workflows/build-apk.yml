@@ -27,6 +27,14 @@ jobs:
           cp /tmp/pubspec.yaml pubspec.yaml
           mkdir -p lib
           cp /tmp/main.dart lib/main.dart
+      - name: Bump Kotlin Gradle plugin version
+        run: |
+          if [ -f android/settings.gradle ]; then
+            sed -i -E 's/(org\.jetbrains\.kotlin\.android["'\'']?\s*version\s*["'\'']?)[^"'\'']+/\12.0.20/g' android/settings.gradle
+          fi
+          if [ -f android/build.gradle ]; then
+            sed -i -E 's/(ext\.kotlin_version\s*=\s*["'\''])[^"'\'']+/\12.0.20/g' android/build.gradle
+          fi
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
