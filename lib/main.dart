@@ -1,13 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:win_mobile_app/detail_page.dart';
-
 
 void main() => runApp(const WinMobileApp());
 
@@ -282,66 +279,4 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
                         padding: const EdgeInsets.all(16),
                         child: Center(
                           child: Text(
-                            'Post များ ဆွဲယူ၍မရပါ: ${snapshot.error}\n\nVPN/DNS ဖွင့်ပြီး Refresh နှိပ်ကြည့်ပါ။',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      );
-                    }
-                    final posts = snapshot.data ?? [];
-                    if (posts.isEmpty) {
-                      return const Center(child: Text('ဖုန်း post မရှိသေးပါ။'));
-                    }
-                    return GridView.builder(
-                      padding: const EdgeInsets.all(10),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.72,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                      ),
-                      itemCount: posts.length,
-                      itemBuilder: (context, i) {
-                        final p = posts[i];
-                        return ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: glassFill,
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: glassBorder, width: 1.2),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: isNight
-                                        ? const Color(0x2800E5FF)
-                                        : const Color(0x180F172A),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 8),
-                                  ),
-                                ],
-                              ),
-                              child: InkWell(
-                                onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        DetailPage(post: p, onOpen: _openUrl, isNight: isNight),
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    Expanded(
-                                      child: Stack(
-                                        fit: StackFit.expand,
-                                        children: [
-                                          Image.network(
-                                            p.primaryImage,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) => Image.network(
-                                              CatalogHomePage.logoUrl,
-                                              fit: BoxFit.cover,
-                                              ),
-),
+                            'Post များ ဆွဲယူ၍မ
