@@ -61,7 +61,8 @@ class PhonePost {
       };
 
   factory PhonePost.fromJson(Map<String, dynamic> j) {
-    final rawImgs = (j['images'] as List?)?.map((e) => e.toString()).where((e) => e.isNotEmpty).toList() ?? [];
+    final rawImgs =
+        (j['images'] as List?)?.map((e) => e.toString()).where((e) => e.isNotEmpty).toList() ?? [];
     if (rawImgs.isEmpty && (j['imageUrl'] ?? '').toString().isNotEmpty) {
       rawImgs.add(j['imageUrl'].toString());
     }
@@ -79,7 +80,8 @@ class CatalogHomePage extends StatefulWidget {
   final bool isNight;
   const CatalogHomePage({super.key, required this.isNight});
 
-  static const feedUrl = 'https://winmobile00.blogspot.com/feeds/posts/default?alt=json&max-results=50';
+  static const feedUrl =
+      'https://winmobile00.blogspot.com/feeds/posts/default?alt=json&max-results=50';
   static const logoUrl =
       'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhpL3XP7NmtqjEZHQ0TJsQyiNJJs2y0Ra0zgm1n8IbTadoTjXjPcfV2dq-ohciF2OmrPlYs_GXao83Yo7Pq0fSaawTQB2EagkU_1QOgWYsoc8HakidFMEXAaAoLm2JSOMNGJnEEXhm9TwaVQKLIH1XDR7Q4ZeVmbHu7hdLenPiC7j2qyOMer8XVW0d71AE/s600/1000740264.png';
 
@@ -125,7 +127,8 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
 
   Future<List<PhonePost>> loadPosts() async {
     try {
-      final res = await http.get(Uri.parse(CatalogHomePage.feedUrl)).timeout(const Duration(seconds: 15));
+      final res =
+          await http.get(Uri.parse(CatalogHomePage.feedUrl)).timeout(const Duration(seconds: 15));
       if (res.statusCode != 200) {
         throw Exception('Feed load failed (${res.statusCode})');
       }
@@ -173,7 +176,7 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
       await _writeCache(posts);
       if (mounted) setState(() => _statusNote = null);
       return posts;
-    } catch (err) {
+    } catch (_) {
       final cached = await _readCache();
       if (cached.isNotEmpty) {
         if (mounted) {
@@ -195,8 +198,10 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
   @override
   Widget build(BuildContext context) {
     final isNight = widget.isNight;
-    final glassFill = isNight ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.68);
-    final glassBorder = isNight ? Colors.cyanAccent.withOpacity(0.28) : Colors.white.withOpacity(0.92);
+    final glassFill =
+        isNight ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.68);
+    final glassBorder =
+        isNight ? Colors.cyanAccent.withOpacity(0.28) : Colors.white.withOpacity(0.92);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -307,7 +312,9 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
                                 border: Border.all(color: glassBorder, width: 1.2),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: isNight ? const Color(0x2800E5FF) : const Color(0x180F172A),
+                                    color: isNight
+                                        ? const Color(0x2800E5FF)
+                                        : const Color(0x180F172A),
                                     blurRadius: 16,
                                     offset: const Offset(0, 8),
                                   ),
@@ -317,7 +324,8 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
                                 onTap: () => Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (_) => DetailPage(post: p, onOpen: _openUrl, isNight: isNight),
+                                    builder: (_) =>
+                                        DetailPage(post: p, onOpen: _openUrl, isNight: isNight),
                                   ),
                                 ),
                                 child: Column(
@@ -330,4 +338,6 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
                                           Image.network(
                                             p.primaryImage,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (_,
+                                            errorBuilder: (_, __, ___) => Image.network(
+                                              CatalogHomePage.logoUrl,
+                                              fit: BoxFit.cover,
