@@ -54,30 +54,31 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+          gradient: RadialGradient(
+            center: const Alignment(0, -0.25),
+            radius: 1.25,
             colors: isNight
-                ? const [Color(0xFF040914), Color(0xFF071324), Color(0xFF03060C)]
-                : const [Color(0xFFF3F8FC), Color(0xFFDCECF7), Color(0xFFC6DDF0)],
+                ? const [Color(0xFF0D2342), Color(0xFF050C18), Color(0xFF02050A)]
+                : const [Color(0xFFF3F8FC), Color(0xFFDCECF7), Color(0xFFBBD6EC)],
           ),
         ),
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
             children: [
-              // 1. ဆိုင်းဘုတ် (WIN Mobile Signboard)
-              _OuterGlassFrame(
+              // 1. 3D ဆိုင်းဘုတ် (WIN Mobile Signboard)
+              _Cabinet3D(
                 radius: 26,
-                borderColor: const Color(0xFF3B82F6),
-                glowColor: isNight ? const Color(0x552563EB) : const Color(0x22000000),
+                rimColor: const Color(0xFF60A5FA),
+                glowColor: isNight ? const Color(0x662563EB) : const Color(0x28000000),
+                depth: 10,
                 child: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFF1D4ED8), Color(0xFF0F1E42)],
+                      colors: [Color(0xFF2563EB), Color(0xFF172554), Color(0xFF09122B)],
                     ),
                   ),
                   child: Container(
@@ -87,9 +88,12 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFFDE047), Color(0xFFFACC15), Color(0xFFEAB308)],
+                        colors: [Color(0xFFFEF08A), Color(0xFFFACC15), Color(0xFFD97706)],
                       ),
-                      border: Border.all(color: Colors.white70, width: 1.4),
+                      border: Border.all(color: Colors.white.withOpacity(0.85), width: 1.5),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, 5)),
+                      ],
                     ),
                     child: Column(
                       children: [
@@ -105,6 +109,9 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
                                 fontSize: 38,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: -0.5,
+                                shadows: [
+                                  Shadow(color: Colors.white70, offset: Offset(0, 2), blurRadius: 2),
+                                ],
                               ),
                             ),
                             SizedBox(width: 6),
@@ -114,6 +121,9 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
                                 color: Color(0xFF7E22CE),
                                 fontSize: 28,
                                 fontWeight: FontWeight.w800,
+                                shadows: [
+                                  Shadow(color: Color(0x66000000), offset: Offset(0, 2), blurRadius: 4),
+                                ],
                               ),
                             ),
                           ],
@@ -132,9 +142,14 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF3B2F63),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF4C3B7A), Color(0xFF281D45)],
+                            ),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.white54),
+                            border: Border.all(color: Colors.white60),
+                            boxShadow: const [
+                              BoxShadow(color: Color(0x55000000), blurRadius: 6, offset: Offset(0, 3)),
+                            ],
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -161,26 +176,39 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
               ),
               const SizedBox(height: 24),
 
-              // 2. ဖုန်းမှန်ကောင်တာ (Upper Glass Shelf + Lower 3D Beveled Pedestal)
+              // 2. 3D ဖုန်းမှန်ကောင်တာ (Upper Glass Shelf + Extruded Counter Pedestal)
               Column(
                 children: [
-                  _OuterGlassFrame(
-                    radius: 14,
-                    borderColor: const Color(0xFF7DD3FC),
-                    glowColor: isNight ? const Color(0x5538BDF8) : const Color(0x220284C7),
+                  _Cabinet3D(
+                    radius: 16,
+                    rimColor: const Color(0xFFBAE6FD),
+                    glowColor: isNight ? const Color(0x6638BDF8) : const Color(0x220284C7),
+                    depth: 8,
                     child: Container(
-                      height: 112,
+                      height: 118,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: isNight
-                              ? [const Color(0xFF7CC6FE), const Color(0xFF3B82F6), const Color(0xFF172554)]
-                              : [const Color(0xFFE0F2FE), const Color(0xFF93C5FD), const Color(0xFF60A5FA)],
+                              ? [
+                                  const Color(0xFF93C5FD),
+                                  const Color(0xFF38BDF8),
+                                  const Color(0xFF1E3A8A),
+                                  const Color(0xFF0B1736),
+                                ]
+                              : [
+                                  const Color(0xFFF0F9FF),
+                                  const Color(0xFF7DD3FC),
+                                  const Color(0xFF3B82F6),
+                                ],
                         ),
                       ),
                       child: Stack(
                         children: [
+                          Positioned.fill(
+                            child: CustomPaint(painter: _CounterGlassReflectionPainter()),
+                          ),
                           Positioned(
                             top: 8,
                             right: 10,
@@ -190,39 +218,39 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
                                 width: 28,
                                 height: 28,
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.85),
+                                  color: Colors.white.withOpacity(0.9),
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: const Color(0xFF0284C7)),
+                                  border: Border.all(color: const Color(0xFF0284C7), width: 1.4),
+                                  boxShadow: const [
+                                    BoxShadow(color: Color(0x44000000), blurRadius: 6, offset: Offset(0, 2)),
+                                  ],
                                 ),
                                 child: const Icon(Icons.refresh, size: 16, color: Color(0xFF0F172A)),
                               ),
                             ),
                           ),
-                          Center(
+                          Align(
+                            alignment: Alignment.bottomCenter,
                             child: Container(
-                              margin: const EdgeInsets.only(top: 18),
-                              height: 10,
-                              width: double.infinity,
-                              decoration: BoxDecoration(
+                              height: 16,
+                              decoration: const BoxDecoration(
                                 gradient: LinearGradient(
-                                  colors: [
-                                    Colors.white.withOpacity(0.15),
-                                    Colors.white.withOpacity(0.75),
-                                    Colors.white.withOpacity(0.15),
-                                  ],
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [Color(0xFFE0F2FE), Color(0xFF0369A1)],
                                 ),
                               ),
                             ),
                           ),
                           Positioned(
-                            bottom: 10,
-                            left: 16,
+                            bottom: 18,
+                            left: 14,
                             child: Text(
                               _counterCycle == 0 ? 'GLASS COUNTER' : 'COUNTER #${_counterCycle + 1}',
                               style: const TextStyle(
-                                color: Color(0xFF0B1320),
+                                color: Color(0xFF091326),
                                 fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w900,
                                 letterSpacing: 1.2,
                               ),
                             ),
@@ -231,94 +259,119 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
                       ),
                     ),
                   ),
-                  _OuterGlassFrame(
-                    radius: 14,
-                    borderColor: const Color(0xFF60A5FA),
-                    glowColor: isNight ? const Color(0x661D4ED8) : const Color(0x281D4ED8),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 38, horizontal: 20),
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(0xFF3B82F6),
-                            Color(0xFF1D4ED8),
-                            Color(0xFF0F296B),
-                            Color(0xFF08163A),
-                          ],
+
+                  // 3D Counter Pedestal with Side Bevels
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: isNight ? const Color(0x880284C7) : const Color(0x331D4ED8),
+                          blurRadius: 28,
+                          offset: const Offset(0, 14),
                         ),
-                      ),
-                      child: Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 38, vertical: 14),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF2563EB), Color(0xFF0D2878)],
-                              ),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: Colors.white.withOpacity(0.85), width: 2.2),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x77000000),
-                                  blurRadius: 14,
-                                  offset: Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            child: const Text(
-                              'SAMSUNG',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 2.2,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 22),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 24,
-                                height: 24,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Icon(
-                                  Icons.check,
-                                  size: 18,
-                                  color: Color(0xFF0F296B),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                'Win Mobile',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                      ],
+                    ),
+                    child: _Cabinet3D(
+                      radius: 18,
+                      rimColor: const Color(0xFF93C5FD),
+                      glowColor: const Color(0x551D4ED8),
+                      depth: 14,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 38, horizontal: 20),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0xFF60A5FA),
+                              Color(0xFF1D4ED8),
+                              Color(0xFF0F296B),
+                              Color(0xFF06112E),
                             ],
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Container(
-                    height: 14,
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: const BoxDecoration(
-                      borderRadius: BorderRadius.vertical(bottom: Radius.circular(12)),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFF38BDF8), Color(0xFF0A1936)],
+                        ),
+                        child: Column(
+                          children: [
+                            Transform(
+                              alignment: Alignment.center,
+                              transform: Matrix4.identity()
+                                ..setEntry(3, 2, 0.0018)
+                                ..rotateX(-0.18),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 42, vertical: 14),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [Color(0xFF3B82F6), Color(0xFF1E3A8A), Color(0xFF081952)],
+                                  ),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: Colors.white.withOpacity(0.9), width: 2.2),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0xAA000000),
+                                      blurRadius: 18,
+                                      offset: Offset(0, 10),
+                                    ),
+                                  ],
+                                ),
+                                child: const Text(
+                                  'SAMSUNG',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 2.4,
+                                    shadows: [
+                                      Shadow(color: Colors.black54, offset: Offset(0, 2), blurRadius: 4),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF081A46).withOpacity(0.75),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.white38),
+                                boxShadow: const [
+                                  BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 4)),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: const Icon(
+                                      Icons.check,
+                                      size: 18,
+                                      color: Color(0xFF0F296B),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  const Text(
+                                    'Win Mobile',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -326,18 +379,19 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
               ),
               const SizedBox(height: 28),
 
-              // 3. လိပ်စာ / ဆက်သွယ်ရန် Card
-              _OuterGlassFrame(
+              // 3. 3D လိပ်စာ / ဆက်သွယ်ရန် Card
+              _Cabinet3D(
                 radius: 22,
-                borderColor: const Color(0xFF38BDF8),
-                glowColor: isNight ? const Color(0x440284C7) : const Color(0x22000000),
+                rimColor: const Color(0xFF38BDF8),
+                glowColor: isNight ? const Color(0x550284C7) : const Color(0x22000000),
+                depth: 9,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFF0D2744), Color(0xFF06111F)],
+                      colors: [Color(0xFF12325A), Color(0xFF09182C), Color(0xFF040B14)],
                     ),
                   ),
                   child: Row(
@@ -375,7 +429,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
                           ],
                         ),
                       ),
-                      Container(width: 1, height: 84, color: Colors.white24),
+                      Container(width: 1.2, height: 86, color: Colors.cyanAccent.withOpacity(0.28)),
                       const SizedBox(width: 12),
                       Expanded(
                         flex: 6,
@@ -423,17 +477,19 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
   }
 }
 
-class _OuterGlassFrame extends StatelessWidget {
+class _Cabinet3D extends StatelessWidget {
   final Widget child;
   final double radius;
-  final Color borderColor;
+  final Color rimColor;
   final Color glowColor;
+  final double depth;
 
-  const _OuterGlassFrame({
+  const _Cabinet3D({
     required this.child,
     required this.radius,
-    required this.borderColor,
+    required this.rimColor,
     required this.glowColor,
+    this.depth = 10,
   });
 
   @override
@@ -442,50 +498,91 @@ class _OuterGlassFrame extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
-          BoxShadow(color: glowColor, blurRadius: 22, offset: const Offset(0, 10)),
+          BoxShadow(color: glowColor, blurRadius: 24, offset: Offset(0, depth + 2)),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Stack(
-            children: [
-              child,
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Colors.white.withOpacity(0.26),
-                          Colors.white.withOpacity(0.04),
-                          Colors.transparent,
-                        ],
-                        stops: const [0.0, 0.25, 0.6],
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Stack(
+                children: [
+                  child,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(painter: _CounterGlassReflectionPainter()),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(radius),
+                          border: Border.all(color: rimColor.withOpacity(0.9), width: 1.8),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(radius),
-                      border: Border.all(color: borderColor.withOpacity(0.85), width: 1.6),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          // 3D extruded glass thickness lip
+          Container(
+            height: depth,
+            margin: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius * 0.6)),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  rimColor.withOpacity(0.75),
+                  const Color(0xFF071329),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _CounterGlassReflectionPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sheen = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withOpacity(0.36),
+          Colors.white.withOpacity(0.08),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.28, 0.65],
+      ).createShader(Offset.zero & size);
+
+    final diagonal = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width * 0.72, 0)
+      ..lineTo(size.width * 0.32, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(diagonal, sheen);
+
+    final edgePaint = Paint()
+      ..color = Colors.white.withOpacity(0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    canvas.drawLine(const Offset(12, 2), Offset(size.width - 12, 2), edgePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _BrandChip extends StatelessWidget {
@@ -501,9 +598,16 @@ class _BrandChip extends StatelessWidget {
       height: 24,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withOpacity(1.0), color.withOpacity(0.65)],
+        ),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Colors.white24),
+        border: Border.all(color: Colors.white38),
+        boxShadow: const [
+          BoxShadow(color: Color(0x55000000), blurRadius: 4, offset: Offset(0, 2)),
+        ],
       ),
       child: Text(
         label,
@@ -533,9 +637,13 @@ class _ContactRow extends StatelessWidget {
         children: [
           Container(
             margin: const EdgeInsets.only(top: 5),
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: dotColor,
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: dotColor.withOpacity(0.8), blurRadius: 6)],
+            ),
           ),
           const SizedBox(width: 7),
           Expanded(
