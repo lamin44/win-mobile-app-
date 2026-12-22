@@ -231,7 +231,6 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
                       ),
                     ),
                   ),
-                  // 3D Counter Base / Pedestal
                   _OuterGlassFrame(
                     radius: 14,
                     borderColor: const Color(0xFF60A5FA),
@@ -311,7 +310,6 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
                       ),
                     ),
                   ),
-                  // Bottom Counter Lip
                   Container(
                     height: 14,
                     margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -362,7 +360,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront> {
                               children: const [
                                 _BrandChip(label: 'SAMSUNG', color: Color(0xFF1D4ED8)),
                                 SizedBox(width: 6),
-                                _BrandChip(label: '', color: Color(0xFF1E293B)),
+                                _BrandChip(label: 'iOS', color: Color(0xFF1E293B)),
                               ],
                             ),
                             const SizedBox(height: 6),
@@ -493,4 +491,61 @@ class _OuterGlassFrame extends StatelessWidget {
 class _BrandChip extends StatelessWidget {
   final String label;
   final Color color;
-  const _BrandChip
+
+  const _BrandChip({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 56,
+      height: 24,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+}
+
+class _ContactRow extends StatelessWidget {
+  final Color dotColor;
+  final String text;
+  final VoidCallback onTap;
+
+  const _ContactRow({
+    required this.dotColor,
+    required this.text,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 5),
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.25),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
