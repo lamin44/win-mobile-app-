@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import 'package:win_mobile_app/detail_page.dart';
+
 
 void main() => runApp(const WinMobileApp());
 
