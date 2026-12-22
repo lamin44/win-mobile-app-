@@ -275,8 +275,13 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
                       return const Center(child: CircularProgressIndicator());
                     }
                     if (snapshot.hasError) {
-                      return Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Center(
-                          child: Text(
-                            'Post များ ဆွဲယူ၍မ
+  return Padding(
+    padding: const EdgeInsets.all(16),
+    child: Center(
+      child: Text(
+        'Feed load failed: ${snapshot.error}',
+        textAlign: TextAlign.center,
+      ),
+    ),
+  );
+}
