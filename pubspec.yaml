@@ -1,5 +1,15 @@
+name: win_mobile_app
+description: Win mobile offline code-only glass counter.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
 dependencies:
   flutter:
     sdk: flutter
   url_launcher: ^6.3.0
-  webview_flutter: ^4.10.0
+
+flutter:
+  uses-material-design: true
