@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -19,57 +21,73 @@ class WinMobileApp extends StatelessWidget {
       title: 'Win mobile',
       debugShowCheckedModeBanner: false,
       themeMode: isNight ? ThemeMode.dark : ThemeMode.light,
-      theme: ThemeData(colorSchemeSeed: Colors.blue, useMaterial3: true),
-      darkTheme: ThemeData.dark(useMaterial3: true),
-      home: const CatalogHomePage(),
+      theme: ThemeData(
+        colorSchemeSeed: const Color(0xFF00A8E8),
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFEAF1F6),
+      ),
+      darkTheme: ThemeData.dark(useMaterial3: true).copyWith(
+        scaffoldBackgroundColor: const Color(0xFF090D14),
+      ),
+      home: CatalogHomePage(isNight: isNight),
     );
   }
 }
 
 class PhonePost {
   final String title;
-  final String imageUrl;
+  final List<String> images;
   final String price;
   final String summary;
   final String postUrl;
 
   PhonePost({
     required this.title,
-    required this.imageUrl,
+    required this.images,
     required this.price,
     required this.summary,
     required this.postUrl,
   });
 
+  String get primaryImage => images.isNotEmpty ? images.first : CatalogHomePage.logoUrl;
+  String get secondaryImage => images.length > 1 ? images[1] : primaryImage;
+
   Map<String, dynamic> toJson() => {
         'title': title,
-        'imageUrl': imageUrl,
+        'images': images,
         'price': price,
         'summary': summary,
         'postUrl': postUrl,
       };
 
-  factory PhonePost.fromJson(Map<String, dynamic> j) => PhonePost(
-        title: (j['title'] ?? 'Phone').toString(),
-        imageUrl: (j['imageUrl'] ?? '').toString(),
-        price: (j['price'] ?? 'Contact').toString(),
-        summary: (j['summary'] ?? '').toString(),
-        postUrl: (j['postUrl'] ?? 'https://winmobile00.blogspot.com/?m=1').toString(),
-      );
+  factory PhonePost.fromJson(Map<String, dynamic> j) {
+    final rawImgs = (j['images'] as List?)?.map((e) => e.toString()).where((e) => e.isNotEmpty).toList() ?? [];
+    if (rawImgs.isEmpty && (j['imageUrl'] ?? '').toString().isNotEmpty) {
+      rawImgs.add(j['imageUrl'].toString());
+    }
+    return PhonePost(
+      title: (j['title'] ?? 'Phone').toString(),
+      images: rawImgs,
+      price: (j['price'] ?? 'Contact').toString(),
+      summary: (j['summary'] ?? '').toString(),
+      postUrl: (j['postUrl'] ?? 'https://winmobile00.blogspot.com/?m=1').toString(),
+    );
+  }
 }
 
 class CatalogHomePage extends StatefulWidget {
-  const CatalogHomePage({super.key});
+  final bool isNight;
+  const CatalogHomePage({super.key, required this.isNight});
+
+  static const feedUrl = 'https://winmobile00.blogspot.com/feeds/posts/default?alt=json&max-results=50';
+  static const logoUrl =
+      'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhpL3XP7NmtqjEZHQ0TJsQyiNJJs2y0Ra0zgm1n8IbTadoTjXjPcfV2dq-ohciF2OmrPlYs_GXao83Yo7Pq0fSaawTQB2EagkU_1QOgWYsoc8HakidFMEXAaAoLm2JSOMNGJnEEXhm9TwaVQKLIH1XDR7Q4ZeVmbHu7hdLenPiC7j2qyOMer8XVW0d71AE/s600/1000740264.png';
 
   @override
   State<CatalogHomePage> createState() => _CatalogHomePageState();
 }
 
 class _CatalogHomePageState extends State<CatalogHomePage> {
-  static const feedUrl = 'https://winmobile00.blogspot.com/feeds/posts/default?alt=json&max-results=50';
-  static const logoUrl =
-      'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhpL3XP7NmtqjEZHQ0TJsQyiNJJs2y0Ra0zgm1n8IbTadoTjXjPcfV2dq-ohciF2OmrPlYs_GXao83Yo7Pq0fSaawTQB2EagkU_1QOgWYsoc8HakidFMEXAaAoLm2JSOMNGJnEEXhm9TwaVQKLIH1XDR7Q4ZeVmbHu7hdLenPiC7j2qyOMer8XVW0d71AE/s600/1000740264.png';
-
   late Future<List<PhonePost>> _postsFuture;
   String? _statusNote;
 
@@ -84,7 +102,7 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
-    return File('${dir.path}/posts.json');
+    return File('${dir.path}/posts_v2.json');
   }
 
   Future<List<PhonePost>> _readCache() async {
@@ -107,7 +125,7 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
 
   Future<List<PhonePost>> loadPosts() async {
     try {
-      final res = await http.get(Uri.parse(feedUrl)).timeout(const Duration(seconds: 15));
+      final res = await http.get(Uri.parse(CatalogHomePage.feedUrl)).timeout(const Duration(seconds: 15));
       if (res.statusCode != 200) {
         throw Exception('Feed load failed (${res.statusCode})');
       }
@@ -117,12 +135,19 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
       final posts = entries.map((e) {
         final title = (e['title']?['\$t'] ?? 'Phone').toString();
         final content = (e['content']?['\$t'] ?? e['summary']?['\$t'] ?? '').toString();
-        final imgMatch = RegExp(r'''<img[^>]+src=["']([^"']+)["']''').firstMatch(content);
+        final imgMatches = RegExp(r'''<img[^>]+src=["']([^"']+)["']''').allMatches(content);
+        final images = imgMatches
+            .map((m) => (m.group(1) ?? '').replaceAll(r'\u003d', '='))
+            .where((u) => u.isNotEmpty)
+            .toSet()
+            .toList();
+
         final plain = content
             .replaceAll(RegExp(r'<[^>]*>'), ' ')
             .replaceAll('&nbsp;', ' ')
             .replaceAll(RegExp(r'\s+'), ' ')
             .trim();
+
         final priceMatch = RegExp(
           r'(PRICE|ဈေးနှုန်း|စျေးနှုန်း|စျေး|ဈေး)\s*[:\-]?\s*([^\s|]+(?:\s*[^\s|]+)?)',
           caseSensitive: false,
@@ -138,7 +163,7 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
 
         return PhonePost(
           title: title,
-          imageUrl: imgMatch?.group(1) ?? logoUrl,
+          images: images.isEmpty ? [CatalogHomePage.logoUrl] : images,
           price: priceMatch?.group(2)?.trim() ?? 'Contact',
           summary: plain,
           postUrl: postUrl,
@@ -169,9 +194,25 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final isNight = widget.isNight;
+    final glassFill = isNight ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.68);
+    final glassBorder = isNight ? Colors.cyanAccent.withOpacity(0.28) : Colors.white.withOpacity(0.92);
+
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Win mobile'),
+        backgroundColor: isNight ? const Color(0xCC0B111C) : const Color(0xCCF4F8FB),
+        elevation: 0,
+        title: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(CatalogHomePage.logoUrl, width: 30, height: 30, fit: BoxFit.cover),
+            ),
+            const SizedBox(width: 10),
+            const Text('Win mobile', style: TextStyle(fontWeight: FontWeight.w700)),
+          ],
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -179,186 +220,114 @@ class _CatalogHomePageState extends State<CatalogHomePage> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Container(
-            margin: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8F1EC),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.verified_user, color: Color(0xFF2E7D32), size: 18),
-                SizedBox(width: 6),
-                Text(
-                  'အာမခံ : Software + Hardware (တစ်ပတ်)',
-                  style: TextStyle(color: Color(0xFF1B5E20), fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isNight
+                ? const [Color(0xFF0A101A), Color(0xFF111B2E), Color(0xFF090D14)]
+                : const [Color(0xFFF3F8FC), Color(0xFFE3EEF5), Color(0xFFD6E5F0)],
           ),
-          if (_statusNote != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-              child: Text(_statusNote!, style: const TextStyle(fontSize: 12, color: Colors.amber)),
-            ),
-          Expanded(
-            child: FutureBuilder<List<PhonePost>>(
-              future: _postsFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (snapshot.hasError) {
-                  return Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Center(
-                      child: Text(
-                        'Post များ ဆွဲယူ၍မရပါ: ${snapshot.error}\n\nVPN/DNS ဖွင့်ပြီး Refresh နှိပ်ကြည့်ပါ။',
-                        textAlign: TextAlign.center,
-                      ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                margin: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F1EC),
+                  borderRadius: BorderRadius.circular(999),
+                  boxShadow: [
+                    BoxShadow(
+                      color: isNight ? const Color(0x3322D3EE) : const Color(0x14000000),
+                      blurRadius: 12,
                     ),
-                  );
-                }
-                final posts = snapshot.data ?? [];
-                if (posts.isEmpty) {
-                  return const Center(child: Text('ဖုန်း post မရှိသေးပါ။'));
-                }
-                return GridView.builder(
-                  padding: const EdgeInsets.all(10),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 0.72,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: posts.length,
-                  itemBuilder: (context, i) {
-                    final p = posts[i];
-                    return Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => DetailPage(post: p, onOpen: _openUrl)),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.verified_user, color: Color(0xFF2E7D32), size: 18),
+                    SizedBox(width: 6),
+                    Text(
+                      'အာမခံ : Software + Hardware (တစ်ပတ်)',
+                      style: TextStyle(color: Color(0xFF1B5E20), fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+              if (_statusNote != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                  child: Text(_statusNote!, style: const TextStyle(fontSize: 12, color: Colors.amber)),
+                ),
+              Expanded(
+                child: FutureBuilder<List<PhonePost>>(
+                  future: _postsFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.hasError) {
+                      return Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Center(
+                          child: Text(
+                            'Post များ ဆွဲယူ၍မရပါ: ${snapshot.error}\n\nVPN/DNS ဖွင့်ပြီး Refresh နှိပ်ကြည့်ပါ။',
+                            textAlign: TextAlign.center,
+                          ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: Image.network(
-                                p.imageUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Image.network(logoUrl, fit: BoxFit.cover),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  const SizedBox(height: 2),
-                                  Text(p.price, style: const TextStyle(color: Colors.blue)),
+                      );
+                    }
+                    final posts = snapshot.data ?? [];
+                    if (posts.isEmpty) {
+                      return const Center(child: Text('ဖုန်း post မရှိသေးပါ။'));
+                    }
+                    return GridView.builder(
+                      padding: const EdgeInsets.all(10),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        childAspectRatio: 0.72,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                      ),
+                      itemCount: posts.length,
+                      itemBuilder: (context, i) {
+                        final p = posts[i];
+                        return ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: glassFill,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: glassBorder, width: 1.2),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: isNight ? const Color(0x2800E5FF) : const Color(0x180F172A),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 8),
+                                  ),
                                 ],
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () => _openUrl('tel:09692583793'),
-                      child: const Text('Ph / Viber'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton.tonal(
-                      onPressed: () => _openUrl('https://t.me/mickyway00'),
-                      child: const Text('Telegram'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class DetailPage extends StatelessWidget {
-  final PhonePost post;
-  final Future<void> Function(String) onOpen;
-
-  const DetailPage({super.key, required this.post, required this.onOpen});
-
-  @override
-  Widget build(BuildContext context) {
-    const wechatId = 'wxid_88x5114sch6622';
-    return Scaffold(
-      appBar: AppBar(title: Text(post.title)),
-      body: ListView(
-        padding: const EdgeInsets.all(14),
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(post.imageUrl, height: 280, fit: BoxFit.cover),
-          ),
-          const SizedBox(height: 12),
-          Text(post.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
-          Text('Price: ${post.price}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.blue)),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(color: const Color(0xFFE8F1EC), borderRadius: BorderRadius.circular(999)),
-            child: const Text('အာမခံ : Software + Hardware (တစ်ပတ်)', style: TextStyle(color: Color(0xFF1B5E20), fontWeight: FontWeight.bold)),
-          ),
-          const SizedBox(height: 14),
-          Text(post.summary, style: const TextStyle(fontStyle: FontStyle.italic, height: 1.55)),
-          const SizedBox(height: 18),
-          FilledButton(
-            onPressed: () => onOpen('https://t.me/mickyway00'),
-            child: const Text('Order via Telegram (@mickyway00)'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: () => onOpen('tel:09692583793'),
-            child: const Text('Call / Viber: 09692583793'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () async {
-              await Clipboard.setData(const ClipboardData(text: wechatId));
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('WeChat ID copied: wxid_88x5114sch6622')),
-                );
-              }
-            },
-            icon: const Icon(Icons.copy),
-            label: const Text('Copy WeChat ID (wxid_88x5114sch6622)'),
-          ),
-        ],
-      ),
-    );
-  }
-}
+                              child: InkWell(
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => DetailPage(post: p, onOpen: _openUrl, isNight: isNight),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          Image.network(
+                                            p.primaryImage,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_,
