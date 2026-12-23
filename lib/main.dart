@@ -70,8 +70,10 @@ class WinMobileStorefront extends StatefulWidget {
 
 class _WinMobileStorefrontState extends State<WinMobileStorefront>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _carouselCtrl;
-  double _dragOffset = 0.0;
+  late final AnimationController _snapCtrl;
+  Animation<double>? _snapAnim;
+
+  double _scrollPos = 0.0; // Manual-only carousel position (in item units)
   bool _loading = false;
   String _feedStatus = 'Showcase (6)';
   List<BloggerPhoneItem> _items = _fallbackItems;
@@ -130,17 +132,37 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
   @override
   void initState() {
     super.initState();
-    _carouselCtrl = AnimationController(
+    _snapCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 14),
-    )..repeat();
+      duration: const Duration(milliseconds: 360),
+    )..addListener(() {
+        if (_snapAnim != null && mounted) {
+          setState(() => _scrollPos = _snapAnim!.value);
+        }
+      });
     _loadBloggerFeed();
   }
 
   @override
   void dispose() {
-    _carouselCtrl.dispose();
+    _snapCtrl.dispose();
     super.dispose();
+  }
+
+  void _onDragUpdate(double dx) {
+    _snapCtrl.stop();
+    setState(() {
+      _scrollPos -= dx / 68.0;
+    });
+  }
+
+  void _onDragEnd(double velocityPxPerSec) {
+    final momentumItems = -(velocityPxPerSec / 950.0);
+    final target = (_scrollPos + momentumItems).roundToDouble();
+    _snapAnim = Tween<double>(begin: _scrollPos, end: target).animate(
+      CurvedAnimation(parent: _snapCtrl, curve: Curves.easeOutCubic),
+    );
+    _snapCtrl.forward(from: 0);
   }
 
   PhoneArtStyle _guessStyle(String title, int index) {
@@ -308,7 +330,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
             child: ListView(
               padding: const EdgeInsets.fromLTRB(12, 16, 12, 24),
               children: [
-                // 1. WIN Mobile ဆိုင်းဘုတ်
+                // 1. WIN Mobile ဆိုင်းဘုတ် (Editorial Display Typography)
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
@@ -339,39 +361,45 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                     ),
                     child: Column(
                       children: [
-                        const Row(
+                        Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
-                          children: [
+                          children: const [
                             Text(
                               'WIN',
                               style: TextStyle(
+                                fontFamily: 'Georgia',
                                 color: Color(0xFF090D16),
-                                fontSize: 36,
+                                fontSize: 38,
                                 fontWeight: FontWeight.w900,
-                                letterSpacing: -0.5,
+                                letterSpacing: 1.4,
                               ),
                             ),
                             SizedBox(width: 6),
                             Text(
                               'Mobile',
                               style: TextStyle(
-                                color: Color(0xFF7E22CE),
-                                fontSize: 27,
-                                fontWeight: FontWeight.w800,
+                                fontFamily: 'Georgia',
+                                fontStyle: FontStyle.italic,
+                                color: Color(0xFF6B21A8),
+                                fontSize: 29,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.4,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 3),
                         const Text(
                           'အာမခံ second ဖုန်းရောင်းဝယ်ရေး',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Color(0xFF1E1B4B),
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                            height: 1.35,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -393,6 +421,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                                     color: Colors.white,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 13.5,
+                                    letterSpacing: 0.6,
                                   ),
                                 ),
                               ),
@@ -415,13 +444,13 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                 ),
                 const SizedBox(height: 24),
 
-                // 2. Bronze/LED 3D မှန်ကောင်တာ (Video ထဲကလို 3D Carousel + Back Peek)
-                _VideoStyleGlassCounter(
+                // 2. Manual-only Smooth 3D Depth Shelf ("Try the Look" style)
+                _ManualSmoothGlassCounter(
                   isNight: isNight,
                   items: _items,
-                  carouselAnimation: _carouselCtrl,
-                  dragOffset: _dragOffset,
-                  onDragDelta: (dx) => setState(() => _dragOffset -= dx * 0.015),
+                  scrollPos: _scrollPos,
+                  onDragUpdate: _onDragUpdate,
+                  onDragEnd: _onDragEnd,
                   loading: _loading,
                   feedStatus: _feedStatus,
                   onRefresh: _loadBloggerFeed,
@@ -466,9 +495,11 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                               Text(
                                 'Win mobile',
                                 style: TextStyle(
+                                  fontFamily: 'Georgia',
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                  letterSpacing: 0.5,
                                 ),
                               ),
                               SizedBox(height: 10),
@@ -541,23 +572,23 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
   }
 }
 
-class _VideoStyleGlassCounter extends StatelessWidget {
+class _ManualSmoothGlassCounter extends StatelessWidget {
   final bool isNight;
   final List<BloggerPhoneItem> items;
-  final Animation<double> carouselAnimation;
-  final double dragOffset;
-  final ValueChanged<double> onDragDelta;
+  final double scrollPos;
+  final ValueChanged<double> onDragUpdate;
+  final ValueChanged<double> onDragEnd;
   final bool loading;
   final String feedStatus;
   final VoidCallback onRefresh;
   final ValueChanged<BloggerPhoneItem> onSelectItem;
 
-  const _VideoStyleGlassCounter({
+  const _ManualSmoothGlassCounter({
     required this.isNight,
     required this.items,
-    required this.carouselAnimation,
-    required this.dragOffset,
-    required this.onDragDelta,
+    required this.scrollPos,
+    required this.onDragUpdate,
+    required this.onDragEnd,
     required this.loading,
     required this.feedStatus,
     required this.onRefresh,
@@ -568,6 +599,8 @@ class _VideoStyleGlassCounter extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = items.length;
     final hasBackPeek = total > 5;
+    final baseIdx = (scrollPos.round() % total + total) % total;
+    final frac = scrollPos - scrollPos.roundToDouble();
 
     return Column(
       children: [
@@ -592,31 +625,35 @@ class _VideoStyleGlassCounter extends StatelessWidget {
           ),
         ),
 
-        // Main Tempered Glass Showcase (အောက်ကောင်တာထက် နည်းနည်းတိုထားတယ်)
+        // Main Tempered Glass Showcase (Manual drag only)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: SizedBox(
-            height: 150,
+            height: 152,
             width: double.infinity,
             child: CustomPaint(
               painter: _GlassShowcasePainter(isNight: isNight),
               child: GestureDetector(
-                onHorizontalDragUpdate: (d) => onDragDelta(d.delta.dx),
-                child: AnimatedBuilder(
-                  animation: carouselAnimation,
-                  builder: (context, _) {
-                    final spin = (carouselAnimation.value * total) + dragOffset;
-                    final centerIdx = (spin.round() % total + total) % total;
-                    final backItem = hasBackPeek
-                        ? items[(centerIdx + 5) % total]
-                        : null;
-
-                    // 5 front slots: -2, -1, 0 (center), +1, +2
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragUpdate: (d) => onDragUpdate(d.delta.dx),
+                onHorizontalDragEnd: (d) => onDragEnd(d.primaryVelocity ?? 0),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final w = constraints.maxWidth;
                     const slotOffsets = [-2, -1, 0, 1, 2];
+                    final backItem = hasBackPeek ? items[(baseIdx + 5) % total] : null;
+
+                    // Sort by distance from center so center phone sits cleanly in front
+                    final orderedOffsets = [...slotOffsets]..sort((a, b) {
+                        final da = (a - frac).abs();
+                        final db = (b - frac).abs();
+                        return db.compareTo(da);
+                      });
 
                     return Stack(
+                      clipBehavior: Clip.none,
                       children: [
-                        // 6th+ phone peeking from behind center (Video ထဲကလို)
+                        // 6th+ phone peeking behind center
                         if (backItem != null)
                           Align(
                             alignment: Alignment.topCenter,
@@ -636,76 +673,66 @@ class _VideoStyleGlassCounter extends StatelessWidget {
                             ),
                           ),
 
-                        // Front 5 rotating phones
-                        Positioned.fill(
-                          top: 32,
-                          bottom: 16,
-                          left: 10,
-                          right: 10,
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              final w = constraints.maxWidth;
-                              return Stack(
-                                clipBehavior: Clip.none,
-                                children: List.generate(slotOffsets.length, (i) {
-                                  final offset = slotOffsets[i];
-                                  final itemIdx = (centerIdx + offset + total) % total;
-                                  final item = items[itemIdx];
-                                  final isCenter = offset == 0;
-                                  final normX = 0.5 + (offset * 0.21);
-                                  final cardW = isCenter ? 64.0 : 54.0;
-                                  final cardH = isCenter ? 88.0 : 78.0;
+                        // Front 5 phones with continuous drag interpolation
+                        ...orderedOffsets.map((offset) {
+                          final pos = offset - frac;
+                          final dist = pos.abs().clamp(0.0, 2.5);
+                          final focus = (1.0 - (dist / 2.2)).clamp(0.0, 1.0);
+                          final itemIdx = (baseIdx + offset + total) % total;
+                          final item = items[itemIdx];
 
-                                  return AnimatedPositioned(
-                                    duration: const Duration(milliseconds: 280),
-                                    curve: Curves.easeOutCubic,
-                                    left: (w * normX) - (cardW / 2),
-                                    bottom: isCenter ? 4 : 0,
-                                    width: cardW,
-                                    height: cardH,
-                                    child: GestureDetector(
-                                      onTap: () => onSelectItem(item),
-                                      child: Transform.scale(
-                                        scale: isCenter ? 1.04 : 0.94,
-                                        child: Column(
-                                          children: [
-                                            Expanded(
-                                              child: ClipRRect(
-                                                borderRadius: BorderRadius.circular(7),
-                                                child: _PhoneCardVisual(item: item),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 3,
-                                                vertical: 1,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: Colors.white.withOpacity(0.95),
-                                                borderRadius: BorderRadius.circular(3),
-                                              ),
-                                              child: Text(
-                                                item.fallbackLabel,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  color: Color(0xFF0F172A),
-                                                  fontSize: 6.6,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
+                          final cardW = 52.0 + (focus * 14.0);
+                          final cardH = 74.0 + (focus * 18.0);
+                          final centerX = (w * 0.5) + (pos * (w * 0.185));
+                          final bottomY = 16.0 + (focus * 7.0);
+
+                          return Positioned(
+                            left: centerX - (cardW / 2),
+                            bottom: bottomY,
+                            width: cardW,
+                            height: cardH,
+                            child: GestureDetector(
+                              onTap: () => onSelectItem(item),
+                              child: Transform(
+                                alignment: Alignment.center,
+                                transform: Matrix4.identity()
+                                  ..setEntry(3, 2, 0.002)
+                                  ..rotateY((pos * -0.14).clamp(-0.35, 0.35)),
+                                child: Column(
+                                  children: [
+                                    Expanded(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(7),
+                                        child: _PhoneCardVisual(item: item),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 3,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.95),
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
+                                      child: Text(
+                                        item.fallbackLabel,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Color(0xFF0F172A),
+                                          fontSize: 6.6,
+                                          fontWeight: FontWeight.w800,
                                         ),
                                       ),
                                     ),
-                                  );
-                                }),
-                              );
-                            },
-                          ),
-                        ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
 
                         // Status badge
                         Positioned(
@@ -823,10 +850,11 @@ class _VideoStyleGlassCounter extends StatelessWidget {
                     Text(
                       'SAMSUNG',
                       style: TextStyle(
+                        fontFamily: 'Georgia',
                         color: Color(0xFFFFFBF0),
                         fontSize: 38,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: 3.0,
+                        letterSpacing: 3.4,
                         shadows: [
                           Shadow(color: Color(0xCCFFF3C4), blurRadius: 18),
                           Shadow(color: Color(0xAA000000), offset: Offset(0, 2), blurRadius: 4),
@@ -842,9 +870,11 @@ class _VideoStyleGlassCounter extends StatelessWidget {
                         Text(
                           'Win Mobile',
                           style: TextStyle(
+                            fontFamily: 'Georgia',
                             color: Color(0xFFFFFBF0),
                             fontSize: 19,
                             fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
                           ),
                         ),
                       ],
@@ -952,7 +982,6 @@ class _PhoneBodyPainter extends CustomPainter {
 
     if (compact) return;
 
-    // Camera module graphic like video phones
     final camPaint = Paint()..color = const Color(0xCC090D16);
     final lensPaint = Paint()..color = const Color(0xFF38BDF8);
     if (style == PhoneArtStyle.pixel10Pro) {
@@ -989,42 +1018,9 @@ class BloggerPostDetailPage extends StatefulWidget {
   State<BloggerPostDetailPage> createState() => _BloggerPostDetailPageState();
 }
 
-class _BloggerPostDetailPageState extends State<BloggerPostDetailPage>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _spinCtrl;
+class _BloggerPostDetailPageState extends State<BloggerPostDetailPage> {
   double _yaw = 0.0;
   double _pitch = 0.0;
-  bool _autoSpin = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _spinCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 6),
-    )..addListener(() {
-        if (_autoSpin && mounted) {
-          setState(() => _yaw = _spinCtrl.value * math.pi * 2);
-        }
-      });
-  }
-
-  @override
-  void dispose() {
-    _spinCtrl.dispose();
-    super.dispose();
-  }
-
-  void _toggleAutoSpin() {
-    setState(() {
-      _autoSpin = !_autoSpin;
-      if (_autoSpin) {
-        _spinCtrl.repeat();
-      } else {
-        _spinCtrl.stop();
-      }
-    });
-  }
 
   Future<void> _openBrowser() async {
     final uri = Uri.parse(widget.item.url);
@@ -1056,11 +1052,6 @@ class _BloggerPostDetailPageState extends State<BloggerPostDetailPage>
         title: Text(widget.item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
-            tooltip: 'Auto 360°',
-            onPressed: _toggleAutoSpin,
-            icon: Icon(_autoSpin ? Icons.pause_circle : Icons.sync),
-          ),
-          IconButton(
             tooltip: 'Open in Blogger',
             onPressed: _openBrowser,
             icon: const Icon(Icons.open_in_browser),
@@ -1072,10 +1063,6 @@ class _BloggerPostDetailPageState extends State<BloggerPostDetailPage>
         children: [
           GestureDetector(
             onPanUpdate: (d) {
-              if (_autoSpin) {
-                _spinCtrl.stop();
-                _autoSpin = false;
-              }
               setState(() {
                 _yaw += d.delta.dx * 0.015;
                 _pitch = (_pitch - d.delta.dy * 0.01).clamp(-0.45, 0.45);
@@ -1109,19 +1096,11 @@ class _BloggerPostDetailPageState extends State<BloggerPostDetailPage>
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                isBackSide ? 'Back 360° · Drag to spin' : 'Front 360° · Drag to spin',
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(width: 10),
-              TextButton(
-                onPressed: _toggleAutoSpin,
-                child: Text(_autoSpin ? 'Stop Spin' : 'Auto 360°'),
-              ),
-            ],
+          Center(
+            child: Text(
+              isBackSide ? 'Back 360° · Drag to spin' : 'Front 360° · Drag to spin',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
           const SizedBox(height: 12),
           Container(
