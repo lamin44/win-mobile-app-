@@ -31,12 +31,21 @@ class WinMobileCounterApp extends StatelessWidget {
   }
 }
 
+enum PhoneArtStyle {
+  iphone16,
+  oppoFindX9,
+  pixel10Pro,
+  xiaomi17Pro,
+  iphone13Pro,
+}
+
 class BloggerPhoneItem {
   final String title;
   final String summary;
   final String url;
   final List<String> images;
   final String fallbackLabel;
+  final PhoneArtStyle artStyle;
 
   const BloggerPhoneItem({
     required this.title,
@@ -44,6 +53,7 @@ class BloggerPhoneItem {
     required this.url,
     required this.images,
     required this.fallbackLabel,
+    required this.artStyle,
   });
 }
 
@@ -70,27 +80,39 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
       url: 'https://winmobile00.blogspot.com/?m=1',
       images: [],
       fallbackLabel: 'iPhone 16',
+      artStyle: PhoneArtStyle.iphone16,
     ),
     BloggerPhoneItem(
       title: 'Oppo Find X9 · Win Mobile',
       summary: 'ရှေ့/နောက် စစ်ဆေးပြီး · Viber / Telegram ဆက်သွယ်နိုင်',
       url: 'https://winmobile00.blogspot.com/?m=1',
       images: [],
-      fallbackLabel: 'Find X9',
+      fallbackLabel: 'Oppo find x9',
+      artStyle: PhoneArtStyle.oppoFindX9,
     ),
     BloggerPhoneItem(
-      title: 'Pixel 10 Pro · Win Mobile',
+      title: 'Google Pixel 10 Pro · Win Mobile',
       summary: 'Camera & Display Tested · အာမခံ second ဖုန်း',
       url: 'https://winmobile00.blogspot.com/?m=1',
       images: [],
-      fallbackLabel: 'Pixel 10',
+      fallbackLabel: 'Google pixel 10 pro',
+      artStyle: PhoneArtStyle.pixel10Pro,
     ),
     BloggerPhoneItem(
       title: 'Xiaomi 17 Pro · Win Mobile',
       summary: 'Original Counter Unit · WeChat / Telegram မေးမြန်းနိုင်',
       url: 'https://winmobile00.blogspot.com/?m=1',
       images: [],
-      fallbackLabel: 'Xiaomi 17',
+      fallbackLabel: 'Xiaomi 17 pro',
+      artStyle: PhoneArtStyle.xiaomi17Pro,
+    ),
+    BloggerPhoneItem(
+      title: 'iPhone 13 Pro · Win Mobile',
+      summary: 'Software + Hardware (တစ်ပတ်) အာမခံ · 09-692583793',
+      url: 'https://winmobile00.blogspot.com/?m=1',
+      images: [],
+      fallbackLabel: 'iPhone 13 pro',
+      artStyle: PhoneArtStyle.iphone13Pro,
     ),
   ];
 
@@ -110,6 +132,16 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
     super.dispose();
   }
 
+  PhoneArtStyle _guessStyle(String title, int index) {
+    final t = title.toLowerCase();
+    if (t.contains('13')) return PhoneArtStyle.iphone13Pro;
+    if (t.contains('iphone') || t.contains('16')) return PhoneArtStyle.iphone16;
+    if (t.contains('oppo') || t.contains('x9')) return PhoneArtStyle.oppoFindX9;
+    if (t.contains('pixel')) return PhoneArtStyle.pixel10Pro;
+    if (t.contains('xiaomi') || t.contains('17')) return PhoneArtStyle.xiaomi17Pro;
+    return PhoneArtStyle.values[index % PhoneArtStyle.values.length];
+  }
+
   Future<void> _loadBloggerFeed() async {
     setState(() => _loading = true);
     try {
@@ -123,7 +155,8 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
         final entries = (feed?['entry'] as List?) ?? const [];
 
         final parsed = <BloggerPhoneItem>[];
-        for (final raw in entries) {
+        for (var i = 0; i < entries.length; i++) {
+          final raw = entries[i];
           if (raw is! Map) continue;
           final title = ((raw['title'] as Map?)?['\$t'] ?? 'Win Mobile').toString().trim();
           final contentHtml = (((raw['content'] as Map?)?['\$t']) ??
@@ -156,15 +189,17 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
               .replaceAll(RegExp(r'\s+'), ' ')
               .trim();
 
+          final safeTitle = title.isEmpty ? 'Win Mobile' : title;
           parsed.add(
             BloggerPhoneItem(
-              title: title.isEmpty ? 'Win Mobile' : title,
+              title: safeTitle,
               summary: cleanText.isEmpty
                   ? 'Software + Hardware (တစ်ပတ်) အာမခံ'
                   : (cleanText.length > 140 ? '${cleanText.substring(0, 140)}...' : cleanText),
               url: altUrl,
               images: imgs,
-              fallbackLabel: title.isEmpty ? 'Phone' : title.split(' ').first,
+              fallbackLabel: safeTitle,
+              artStyle: _guessStyle(safeTitle, i),
             ),
           );
         }
@@ -325,7 +360,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                 ),
                 const SizedBox(height: 24),
 
-                // 2. Bronze/LED 3D မှန်ကောင်တာ + Animated Blogger Phones inside Glass Shelf
+                // 2. Bronze/LED 3D မှန်ကောင်တာ + ပုံ ၂ ပုံစံ ဖုန်းများ
                 _AnimatedBronzeGlassCounter(
                   isNight: isNight,
                   items: _items,
@@ -490,72 +525,66 @@ class _AnimatedBronzeGlassCounter extends StatelessWidget {
           ),
         ),
 
-        // Main Tempered Glass Display Case with Animated Blogger Phones
+        // Main Tempered Glass Display Case with Phones (ပုံ ၂ ပုံစံ)
         SizedBox(
-          height: 132,
+          height: 136,
           width: double.infinity,
           child: CustomPaint(
             painter: _GlassShowcasePainter(isNight: isNight),
             child: Stack(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 14, 10, 18),
+                  padding: const EdgeInsets.fromLTRB(10, 14, 10, 20),
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: items.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
                     itemBuilder: (context, i) {
                       final item = items[i];
                       final imgUrl = item.images.isNotEmpty ? item.images.first : null;
                       return AnimatedBuilder(
                         animation: animation,
                         builder: (context, child) {
-                          final phase = (animation.value * math.pi * 2) + (i * 0.9);
-                          final dy = math.sin(phase) * 3.2;
-                          final tilt = math.cos(phase) * 0.035;
-                          return Transform.translate(
-                            offset: Offset(0, dy),
-                            child: Transform.rotate(angle: tilt, child: child),
-                          );
+                          final phase = (animation.value * math.pi * 2) + (i * 0.85);
+                          final dy = math.sin(phase) * 2.6;
+                          return Transform.translate(offset: Offset(0, dy), child: child);
                         },
                         child: GestureDetector(
                           onTap: () => onSelectItem(item),
-                          child: Container(
-                            width: 78,
-                            padding: const EdgeInsets.all(5),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.32),
-                              borderRadius: BorderRadius.circular(11),
-                              border: Border.all(color: Colors.white.withOpacity(0.75), width: 1.1),
-                              boxShadow: const [
-                                BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 4)),
-                              ],
-                            ),
+                          child: SizedBox(
+                            width: 68,
                             child: Column(
                               children: [
                                 Expanded(
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(7),
-                                    child: imgUrl != null
-                                        ? Image.network(
+                                  child: imgUrl != null
+                                      ? ClipRRect(
+                                          borderRadius: BorderRadius.circular(10),
+                                          child: Image.network(
                                             imgUrl,
                                             width: double.infinity,
                                             fit: BoxFit.cover,
                                             errorBuilder: (_, __, ___) =>
-                                                _PhoneShelfFallback(label: item.fallbackLabel),
-                                          )
-                                        : _PhoneShelfFallback(label: item.fallbackLabel),
-                                  ),
+                                                _PhoneBodyArt(style: item.artStyle),
+                                          ),
+                                        )
+                                      : _PhoneBodyArt(style: item.artStyle),
                                 ),
                                 const SizedBox(height: 3),
-                                Text(
-                                  item.fallbackLabel,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w800,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.88),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    item.fallbackLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFF0F172A),
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -575,7 +604,7 @@ class _AnimatedBronzeGlassCounter extends StatelessWidget {
                       width: 26,
                       height: 26,
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withOpacity(0.92),
                         shape: BoxShape.circle,
                         border: Border.all(color: const Color(0xFF28423F)),
                       ),
@@ -704,25 +733,91 @@ class _AnimatedBronzeGlassCounter extends StatelessWidget {
   }
 }
 
-class _PhoneShelfFallback extends StatelessWidget {
-  final String label;
-  const _PhoneShelfFallback({required this.label});
+class _PhoneBodyArt extends StatelessWidget {
+  final PhoneArtStyle style;
+  const _PhoneBodyArt({required this.style});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xFF1D2A38),
-      alignment: Alignment.center,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.smartphone, color: Color(0xFFFFF3C4), size: 24),
-          const SizedBox(height: 2),
-          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 8.5)),
-        ],
-      ),
+    return CustomPaint(
+      painter: _PhoneBodyPainter(style: style),
+      child: const SizedBox.expand(),
     );
   }
+}
+
+class _PhoneBodyPainter extends CustomPainter {
+  final PhoneArtStyle style;
+  const _PhoneBodyPainter({required this.style});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bodyRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(8, 2, size.width - 16, size.height - 4),
+      const Radius.circular(10),
+    );
+
+    List<Color> colors;
+    switch (style) {
+      case PhoneArtStyle.iphone16:
+        colors = [const Color(0xFF99F6E4), const Color(0xFF0D9488), const Color(0xFF115E59)];
+        break;
+      case PhoneArtStyle.oppoFindX9:
+        colors = [const Color(0xFFF3E8E2), const Color(0xFFD6C2B8), const Color(0xFFA89288)];
+        break;
+      case PhoneArtStyle.pixel10Pro:
+        colors = [const Color(0xFF334155), const Color(0xFF0F172A), const Color(0xFF020617)];
+        break;
+      case PhoneArtStyle.xiaomi17Pro:
+        colors = [const Color(0xFF6366F1), const Color(0xFF9333EA), const Color(0xFF312E81)];
+        break;
+      case PhoneArtStyle.iphone13Pro:
+        colors = [const Color(0xFFFDE68A), const Color(0xFFD97706), const Color(0xFF78350F)];
+        break;
+    }
+
+    canvas.drawRRect(
+      bodyRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ).createShader(bodyRect.outerRect),
+    );
+    canvas.drawRRect(
+      bodyRect,
+      Paint()
+        ..color = Colors.white.withOpacity(0.65)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    // Camera bump / island
+    final camPaint = Paint()..color = const Color(0xFF0F172A);
+    final lensPaint = Paint()..color = const Color(0xFF38BDF8);
+    if (style == PhoneArtStyle.pixel10Pro) {
+      final bar = RRect.fromRectAndRadius(
+        Rect.fromLTWH(10, 12, size.width - 20, 14),
+        const Radius.circular(6),
+      );
+      canvas.drawRRect(bar, camPaint);
+      canvas.drawCircle(Offset(size.width * 0.36, 19), 3.5, lensPaint);
+      canvas.drawCircle(Offset(size.width * 0.64, 19), 3.5, lensPaint);
+    } else {
+      final bump = RRect.fromRectAndRadius(
+        Rect.fromLTWH(12, 6, 22, 22),
+        const Radius.circular(6),
+      );
+      canvas.drawRRect(bump, camPaint);
+      canvas.drawCircle(const Offset(18, 12), 3.2, lensPaint);
+      canvas.drawCircle(const Offset(18, 22), 3.2, lensPaint);
+      canvas.drawCircle(const Offset(28, 17), 3.2, lensPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PhoneBodyPainter oldDelegate) => oldDelegate.style != style;
 }
 
 class BloggerPostDetailPage extends StatefulWidget {
@@ -786,15 +881,16 @@ class _BloggerPostDetailPageState extends State<BloggerPostDetailPage> {
                       child: Container(
                         height: 300,
                         color: const Color(0xFF1E1A16),
+                        padding: const EdgeInsets.all(24),
                         child: InteractiveViewer(
                           child: activeUrl != null
                               ? Image.network(
                                   activeUrl,
                                   fit: BoxFit.contain,
                                   errorBuilder: (_, __, ___) =>
-                                      _PhoneShelfFallback(label: widget.item.fallbackLabel),
+                                      _PhoneBodyArt(style: widget.item.artStyle),
                                 )
-                              : _PhoneShelfFallback(label: widget.item.fallbackLabel),
+                              : _PhoneBodyArt(style: widget.item.artStyle),
                         ),
                       ),
                     ),
