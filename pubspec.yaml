@@ -1,5 +1,5 @@
 name: win_mobile_app
-description: Win mobile offline code-only glass counter.
+description: Win mobile blue 3D glass counter with Blogger feed.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  http: ^1.2.2
   url_launcher: ^6.3.0
 
 flutter:
