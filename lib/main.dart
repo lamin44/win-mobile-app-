@@ -1,15 +1,14 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
-void main() => runApp(const WinMobileApp());
+void main() => runApp(const WinMobileCounterApp());
 
-class WinMobileApp extends StatelessWidget {
-  const WinMobileApp({super.key});
+class WinMobileCounterApp extends StatelessWidget {
+  const WinMobileCounterApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -22,75 +21,100 @@ class WinMobileApp extends StatelessWidget {
       themeMode: isNight ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFDCECF8),
+        scaffoldBackgroundColor: const Color(0xFFF1F5F9),
       ),
       darkTheme: ThemeData.dark(useMaterial3: true).copyWith(
-        scaffoldBackgroundColor: const Color(0xFF040914),
+        scaffoldBackgroundColor: const Color(0xFF0A0C10),
       ),
-      home: WinMobileStorePage(isNight: isNight),
+      home: WinMobileStorefront(isNight: isNight),
     );
   }
 }
 
-class BloggerPost {
+class BloggerPhoneItem {
   final String title;
   final String summary;
   final String url;
   final List<String> images;
+  final String fallbackLabel;
 
-  const BloggerPost({
+  const BloggerPhoneItem({
     required this.title,
     required this.summary,
     required this.url,
     required this.images,
+    required this.fallbackLabel,
   });
 }
 
-class WinMobileStorePage extends StatefulWidget {
+class WinMobileStorefront extends StatefulWidget {
   final bool isNight;
-  const WinMobileStorePage({super.key, required this.isNight});
+  const WinMobileStorefront({super.key, required this.isNight});
 
   static const feedUrl = 'https://winmobile00.blogspot.com/feeds/posts/default?alt=json';
 
   @override
-  State<WinMobileStorePage> createState() => _WinMobileStorePageState();
+  State<WinMobileStorefront> createState() => _WinMobileStorefrontState();
 }
 
-class _WinMobileStorePageState extends State<WinMobileStorePage> {
+class _WinMobileStorefrontState extends State<WinMobileStorefront>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shelfAnim;
   bool _loading = false;
-  String _statusText = 'Offline Ready';
-  List<BloggerPost> _posts = _fallbackPosts;
+  List<BloggerPhoneItem> _items = _fallbackItems;
 
-  static const List<BloggerPost> _fallbackPosts = [
-    BloggerPost(
-      title: 'Win mobile · Secondhand Stock',
+  static const List<BloggerPhoneItem> _fallbackItems = [
+    BloggerPhoneItem(
+      title: 'iPhone 16 · Win Mobile',
       summary: 'Software + Hardware (တစ်ပတ်) အာမခံ · 09-692583793',
       url: 'https://winmobile00.blogspot.com/?m=1',
       images: [],
+      fallbackLabel: 'iPhone 16',
     ),
-    BloggerPost(
-      title: 'Samsung & iPhone Counter Units',
+    BloggerPhoneItem(
+      title: 'Oppo Find X9 · Win Mobile',
       summary: 'ရှေ့/နောက် စစ်ဆေးပြီး · Viber / Telegram ဆက်သွယ်နိုင်',
       url: 'https://winmobile00.blogspot.com/?m=1',
       images: [],
+      fallbackLabel: 'Find X9',
+    ),
+    BloggerPhoneItem(
+      title: 'Pixel 10 Pro · Win Mobile',
+      summary: 'Camera & Display Tested · အာမခံ second ဖုန်း',
+      url: 'https://winmobile00.blogspot.com/?m=1',
+      images: [],
+      fallbackLabel: 'Pixel 10',
+    ),
+    BloggerPhoneItem(
+      title: 'Xiaomi 17 Pro · Win Mobile',
+      summary: 'Original Counter Unit · WeChat / Telegram မေးမြန်းနိုင်',
+      url: 'https://winmobile00.blogspot.com/?m=1',
+      images: [],
+      fallbackLabel: 'Xiaomi 17',
     ),
   ];
 
   @override
   void initState() {
     super.initState();
+    _shelfAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 4),
+    )..repeat(reverse: true);
     _loadBloggerFeed();
   }
 
-  Future<void> _loadBloggerFeed() async {
-    setState(() {
-      _loading = true;
-      _statusText = 'Syncing Blogger...';
-    });
+  @override
+  void dispose() {
+    _shelfAnim.dispose();
+    super.dispose();
+  }
 
+  Future<void> _loadBloggerFeed() async {
+    setState(() => _loading = true);
     try {
       final res = await http
-          .get(Uri.parse(WinMobileStorePage.feedUrl))
+          .get(Uri.parse(WinMobileStorefront.feedUrl))
           .timeout(const Duration(seconds: 12));
 
       if (res.statusCode == 200) {
@@ -98,20 +122,20 @@ class _WinMobileStorePageState extends State<WinMobileStorePage> {
         final feed = decoded['feed'] as Map<String, dynamic>?;
         final entries = (feed?['entry'] as List?) ?? const [];
 
-        final parsed = <BloggerPost>[];
+        final parsed = <BloggerPhoneItem>[];
         for (final raw in entries) {
           if (raw is! Map) continue;
-          final title = ((raw['title'] as Map?)?['\$t'] ?? 'Win mobile Post').toString().trim();
+          final title = ((raw['title'] as Map?)?['\$t'] ?? 'Win Mobile').toString().trim();
           final contentHtml = (((raw['content'] as Map?)?['\$t']) ??
                   ((raw['summary'] as Map?)?['\$t']) ??
                   '')
               .toString();
 
-          final imgMatches = RegExp(
+          final imgs = RegExp(
             r'''<img[^>]+src=["']([^"']+)["']''',
             caseSensitive: false,
-          ).allMatches(contentHtml);
-          final imgs = imgMatches
+          )
+              .allMatches(contentHtml)
               .map((m) => (m.group(1) ?? '').replaceAll('&amp;', '&'))
               .where((u) => u.startsWith('http'))
               .toSet()
@@ -133,32 +157,24 @@ class _WinMobileStorePageState extends State<WinMobileStorePage> {
               .trim();
 
           parsed.add(
-            BloggerPost(
-              title: title.isEmpty ? 'Win mobile Post' : title,
+            BloggerPhoneItem(
+              title: title.isEmpty ? 'Win Mobile' : title,
               summary: cleanText.isEmpty
                   ? 'Software + Hardware (တစ်ပတ်) အာမခံ'
-                  : (cleanText.length > 110 ? '${cleanText.substring(0, 110)}...' : cleanText),
+                  : (cleanText.length > 140 ? '${cleanText.substring(0, 140)}...' : cleanText),
               url: altUrl,
               images: imgs,
+              fallbackLabel: title.isEmpty ? 'Phone' : title.split(' ').first,
             ),
           );
         }
 
         if (mounted && parsed.isNotEmpty) {
-          setState(() {
-            _posts = parsed;
-            _statusText = 'Blogger Live (${parsed.length})';
-          });
-        } else if (mounted) {
-          setState(() => _statusText = 'Offline Fallback');
+          setState(() => _items = parsed);
         }
-      } else if (mounted) {
-        setState(() => _statusText = 'HTTP ${res.statusCode} · Offline');
       }
     } catch (_) {
-      if (mounted) {
-        setState(() => _statusText = 'Offline Mode');
-      }
+      // Keep offline fallback items
     } finally {
       if (mounted) {
         setState(() => _loading = false);
@@ -173,6 +189,14 @@ class _WinMobileStorePageState extends State<WinMobileStorePage> {
     }
   }
 
+  void _openDetail(BloggerPhoneItem item) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BloggerPostDetailPage(item: item, isNight: widget.isNight),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isNight = widget.isNight;
@@ -184,366 +208,169 @@ class _WinMobileStorePageState extends State<WinMobileStorePage> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isNight
-                ? const [Color(0xFF061122), Color(0xFF091B36), Color(0xFF040812)]
-                : const [Color(0xFFEAF4FC), Color(0xFFCDE3F5), Color(0xFFB3D3EE)],
+                ? const [Color(0xFF0E1117), Color(0xFF171C26), Color(0xFF0A0C10)]
+                : const [Color(0xFFFFFFFF), Color(0xFFF1F5F9), Color(0xFFE2E8F0)],
           ),
         ),
         child: SafeArea(
           child: RefreshIndicator(
             onRefresh: _loadBloggerFeed,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+              padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
               children: [
-                // 1. ဆိုင်းဘုတ် (WIN Mobile Signboard)
-                _BeveledCounterBox(
-                  radius: 26,
-                  rimTop: const Color(0xFF60A5FA),
-                  rimBottom: const Color(0xFF0A1736),
-                  glowColor: isNight ? const Color(0x772563EB) : const Color(0x280F172A),
-                  lipHeight: 12,
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFF1E40AF), Color(0xFF0F1E42), Color(0xFF091126)],
-                      ),
+                // 1. WIN Mobile ဆိုင်းဘုတ်
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF3E352C), Color(0xFF1E1915)],
                     ),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFFFEF08A), Color(0xFFFACC15), Color(0xFFEAB308)],
-                        ),
-                        border: Border.all(color: Colors.white.withOpacity(0.85), width: 1.4),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(isNight ? 0.5 : 0.18),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
                       ),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: const [
-                              Text(
-                                'WIN',
-                                style: TextStyle(
-                                  color: Color(0xFF090D16),
-                                  fontSize: 38,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.5,
-                                ),
-                              ),
-                              SizedBox(width: 6),
-                              Text(
-                                'Mobile',
-                                style: TextStyle(
-                                  color: Color(0xFF7E22CE),
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Text(
-                            'အာမခံ second ဖုန်းရောင်းဝယ်ရေး',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Color(0xFF1E1B4B),
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF3B2F63),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.white54),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                InkWell(
-                                  onTap: () => _openUrl('tel:09692583793'),
-                                  child: const Text(
-                                    '09-692583793',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13.5,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                InkWell(
-                                  onTap: () => _openUrl('viber://chat?number=%2B959692583793'),
-                                  child: const Icon(Icons.phone_in_talk, color: Color(0xFFF472B6), size: 15),
-                                ),
-                                const SizedBox(width: 6),
-                                InkWell(
-                                  onTap: () => _openUrl('https://t.me/mickyway00'),
-                                  child: const Icon(Icons.send, color: Color(0xFF38BDF8), size: 15),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 22),
-
-                // 2. အပြာရောင် 3D ဖုန်းမှန်ကောင်တာ (Fixed Blue SAMSUNG / Win Mobile)
-                Column(
-                  children: [
-                    _BeveledCounterBox(
-                      radius: 16,
-                      rimTop: const Color(0xFFBAE6FD),
-                      rimBottom: const Color(0xFF0C4A6E),
-                      glowColor: isNight ? const Color(0x6638BDF8) : const Color(0x280284C7),
-                      lipHeight: 8,
-                      child: SizedBox(
-                        height: 112,
-                        child: CustomPaint(
-                          painter: _BlueGlassShelfPainter(isNight: isNight),
-                          child: Stack(
-                            children: [
-                              Positioned(
-                                top: 8,
-                                right: 10,
-                                child: InkWell(
-                                  onTap: _loading ? null : _loadBloggerFeed,
-                                  child: Container(
-                                    width: 30,
-                                    height: 30,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.92),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: const Color(0xFF0284C7), width: 1.5),
-                                    ),
-                                    child: _loading
-                                        ? const Padding(
-                                            padding: EdgeInsets.all(7),
-                                            child: CircularProgressIndicator(strokeWidth: 2),
-                                          )
-                                        : const Icon(Icons.refresh, size: 17, color: Color(0xFF0F172A)),
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                bottom: 14,
-                                left: 14,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF09172E).withOpacity(0.75),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    'GLASS COUNTER · $_statusText',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(17),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFFEF08A), Color(0xFFFACC15), Color(0xFFEAB308)],
                       ),
+                      border: Border.all(color: Colors.white70, width: 1.2),
                     ),
-                    _BeveledCounterBox(
-                      radius: 18,
-                      rimTop: const Color(0xFF93C5FD),
-                      rimBottom: const Color(0xFF071538),
-                      glowColor: isNight ? const Color(0x881D4ED8) : const Color(0x331D4ED8),
-                      lipHeight: 14,
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Color(0xFF2563EB),
-                              Color(0xFF1D4ED8),
-                              Color(0xFF0A1D4E),
-                              Color(0xFF06112E),
-                            ],
-                          ),
-                        ),
-                        child: Column(
+                    child: Column(
+                      children: [
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
                           children: [
-                            SizedBox(
-                              width: 228,
-                              height: 74,
-                              child: CustomPaint(
-                                painter: _BlueOvalPainter(),
-                                child: const Center(
-                                  child: Text(
-                                    'SAMSUNG',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 2.0,
-                                    ),
-                                  ),
-                                ),
+                            Text(
+                              'WIN',
+                              style: TextStyle(
+                                color: Color(0xFF090D16),
+                                fontSize: 36,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.5,
                               ),
                             ),
-                            const SizedBox(height: 18),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF07163B).withOpacity(0.75),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.white.withOpacity(0.55), width: 1.2),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 24,
-                                    height: 24,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(5),
-                                    ),
-                                    child: const Icon(Icons.check, size: 18, color: Color(0xFF0F296B)),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  const Text(
-                                    'Win Mobile',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 21,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
+                            SizedBox(width: 6),
+                            Text(
+                              'Mobile',
+                              style: TextStyle(
+                                color: Color(0xFF7E22CE),
+                                fontSize: 27,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-
-                // 3. Blogger Posts List (winmobile00.blogspot.com style)
-                ..._posts.map((post) {
-                  final firstImg = post.images.isNotEmpty ? post.images.first : null;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: InkWell(
-                      onTap: () => showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        builder: (_) => PostFlipSheet(post: post),
-                      ),
-                      child: _BeveledCounterBox(
-                        radius: 18,
-                        rimTop: const Color(0xFF60A5FA),
-                        rimBottom: const Color(0xFF081736),
-                        glowColor: isNight ? const Color(0x440284C7) : const Color(0x200F172A),
-                        lipHeight: 7,
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [Color(0xFF12305A), Color(0xFF081529)],
-                            ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'အာမခံ second ဖုန်းရောင်းဝယ်ရေး',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Color(0xFF1E1B4B),
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2E234A),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.white54),
                           ),
                           child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: SizedBox(
-                                  width: 82,
-                                  height: 82,
-                                  child: firstImg != null
-                                      ? Image.network(
-                                          firstImg,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => _PostPlaceholder(),
-                                        )
-                                      : _PostPlaceholder(),
+                              InkWell(
+                                onTap: () => _openUrl('tel:09692583793'),
+                                child: const Text(
+                                  '09-692583793',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13.5,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      post.title,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      post.summary,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 12,
-                                        height: 1.25,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              const SizedBox(width: 8),
+                              InkWell(
+                                onTap: () => _openUrl('viber://chat?number=%2B959692583793'),
+                                child: const Icon(Icons.phone_in_talk, color: Color(0xFFF472B6), size: 15),
                               ),
-                              const Icon(Icons.chevron_right, color: Colors.cyanAccent),
+                              const SizedBox(width: 6),
+                              InkWell(
+                                onTap: () => _openUrl('https://t.me/mickyway00'),
+                                child: const Icon(Icons.send, color: Color(0xFF38BDF8), size: 15),
+                              ),
                             ],
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                  );
-                }),
+                  ),
+                ),
+                const SizedBox(height: 24),
 
-                // 4. လိပ်စာ / ဆက်သွယ်ရန် Card
-                _BeveledCounterBox(
-                  radius: 22,
-                  rimTop: const Color(0xFF38BDF8),
-                  rimBottom: const Color(0xFF071324),
-                  glowColor: isNight ? const Color(0x550284C7) : const Color(0x280F172A),
-                  lipHeight: 10,
+                // 2. Bronze/LED 3D မှန်ကောင်တာ + Animated Blogger Phones inside Glass Shelf
+                _AnimatedBronzeGlassCounter(
+                  isNight: isNight,
+                  items: _items,
+                  animation: _shelfAnim,
+                  loading: _loading,
+                  onRefresh: _loadBloggerFeed,
+                  onSelectItem: _openDetail,
+                ),
+                const SizedBox(height: 26),
+
+                // 3. လိပ်စာ / ဆက်သွယ်ရန် Card
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF8C7A65), Color(0xFF3A3229), Color(0xFF6B5D4D)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(isNight ? 0.55 : 0.2),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFF102A49), Color(0xFF081629), Color(0xFF040B14)],
+                        colors: [Color(0xFF28231E), Color(0xFF14110F)],
                       ),
                     ),
                     child: Row(
                       children: [
-                        Expanded(
+                        const Expanded(
                           flex: 4,
                           child: Column(
                             children: [
-                              const Text(
+                              Text(
                                 'Win mobile',
                                 style: TextStyle(
                                   color: Colors.white,
@@ -551,19 +378,19 @@ class _WinMobileStorePageState extends State<WinMobileStorePage> {
                                   fontSize: 13.5,
                                 ),
                               ),
-                              const SizedBox(height: 10),
+                              SizedBox(height: 10),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
+                                children: [
                                   _BrandChip(label: 'SAMSUNG', color: Color(0xFF1D4ED8)),
                                   SizedBox(width: 6),
-                                  _BrandChip(label: 'iOS', color: Color(0xFF1E293B)),
+                                  _BrandChip(label: 'iOS', color: Color(0xFF334155)),
                                 ],
                               ),
-                              const SizedBox(height: 6),
+                              SizedBox(height: 6),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
+                                children: [
                                   _BrandChip(label: 'vivo', color: Color(0xFF0284C7)),
                                   SizedBox(width: 6),
                                   _BrandChip(label: 'MI', color: Color(0xFFEA580C)),
@@ -572,7 +399,7 @@ class _WinMobileStorePageState extends State<WinMobileStorePage> {
                             ],
                           ),
                         ),
-                        Container(width: 1.2, height: 86, color: Colors.cyanAccent.withOpacity(0.28)),
+                        Container(width: 1, height: 84, color: const Color(0x44FFF4D4)),
                         const SizedBox(width: 12),
                         Expanded(
                           flex: 6,
@@ -580,19 +407,19 @@ class _WinMobileStorePageState extends State<WinMobileStorePage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _ContactRow(
-                                dotColor: const Color(0xFF38BDF8),
+                                dotColor: const Color(0xFFFFF1C1),
                                 text: 'Ph (or) viber-\n09692583793',
                                 onTap: () => _openUrl('tel:09692583793'),
                               ),
                               const SizedBox(height: 8),
                               _ContactRow(
-                                dotColor: const Color(0xFF22D3EE),
+                                dotColor: const Color(0xFF38BDF8),
                                 text: 'Tg-@mickyway00',
                                 onTap: () => _openUrl('https://t.me/mickyway00'),
                               ),
                               const SizedBox(height: 8),
                               _ContactRow(
-                                dotColor: const Color(0xFF60A5FA),
+                                dotColor: const Color(0xFF4ADE80),
                                 text: 'Wechatid-\nwxid_88x5114sch6622',
                                 onTap: () async {
                                   await Clipboard.setData(
@@ -621,50 +448,329 @@ class _WinMobileStorePageState extends State<WinMobileStorePage> {
   }
 }
 
-class _PostPlaceholder extends StatelessWidget {
+class _AnimatedBronzeGlassCounter extends StatelessWidget {
+  final bool isNight;
+  final List<BloggerPhoneItem> items;
+  final Animation<double> animation;
+  final bool loading;
+  final VoidCallback onRefresh;
+  final ValueChanged<BloggerPhoneItem> onSelectItem;
+
+  const _AnimatedBronzeGlassCounter({
+    required this.isNight,
+    required this.items,
+    required this.animation,
+    required this.loading,
+    required this.onRefresh,
+    required this.onSelectItem,
+  });
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xFF0A2472),
-      alignment: Alignment.center,
-      child: const Icon(Icons.smartphone, color: Colors.cyanAccent, size: 34),
+    return Column(
+      children: [
+        // Back small glass showcase lip
+        Container(
+          width: MediaQuery.of(context).size.width * 0.56,
+          height: 16,
+          decoration: BoxDecoration(
+            border: const Border(
+              top: BorderSide(color: Color(0xFF28423F), width: 2.5),
+              left: BorderSide(color: Color(0xFF28423F), width: 2.5),
+              right: BorderSide(color: Color(0xFF28423F), width: 2.5),
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withOpacity(isNight ? 0.55 : 0.85),
+                const Color(0xFF9FB2B0).withOpacity(0.25),
+              ],
+            ),
+          ),
+        ),
+
+        // Main Tempered Glass Display Case with Animated Blogger Phones
+        SizedBox(
+          height: 132,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _GlassShowcasePainter(isNight: isNight),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 14, 10, 18),
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    itemBuilder: (context, i) {
+                      final item = items[i];
+                      final imgUrl = item.images.isNotEmpty ? item.images.first : null;
+                      return AnimatedBuilder(
+                        animation: animation,
+                        builder: (context, child) {
+                          final phase = (animation.value * math.pi * 2) + (i * 0.9);
+                          final dy = math.sin(phase) * 3.2;
+                          final tilt = math.cos(phase) * 0.035;
+                          return Transform.translate(
+                            offset: Offset(0, dy),
+                            child: Transform.rotate(angle: tilt, child: child),
+                          );
+                        },
+                        child: GestureDetector(
+                          onTap: () => onSelectItem(item),
+                          child: Container(
+                            width: 78,
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.32),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(color: Colors.white.withOpacity(0.75), width: 1.1),
+                              boxShadow: const [
+                                BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 4)),
+                              ],
+                            ),
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(7),
+                                    child: imgUrl != null
+                                        ? Image.network(
+                                            imgUrl,
+                                            width: double.infinity,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                _PhoneShelfFallback(label: item.fallbackLabel),
+                                          )
+                                        : _PhoneShelfFallback(label: item.fallbackLabel),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  item.fallbackLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Positioned(
+                  top: 6,
+                  right: 8,
+                  child: InkWell(
+                    onTap: loading ? null : onRefresh,
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.9),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFF28423F)),
+                      ),
+                      child: loading
+                          ? const Padding(
+                              padding: EdgeInsets.all(6),
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh, size: 15, color: Color(0xFF0F172A)),
+                    ),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Container(
+                    height: 12,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: isNight
+                            ? const [Color(0xFFE5ECEB), Color(0xFFAAB8B6)]
+                            : const [Color(0xFFFFFFFF), Color(0xFFDDE5E4)],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // Lower Bronze / Dark Metallic Cabinet with Warm LED Inner Frame
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFF473E33),
+                Color(0xFF312A22),
+                Color(0xFF231E18),
+                Color(0xFF1A1612),
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 10)),
+            ],
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(3),
+              border: Border.all(color: const Color(0xFFFFF8E1), width: 2.2),
+              boxShadow: const [
+                BoxShadow(color: Color(0x99FFF3C4), blurRadius: 12, spreadRadius: 1),
+              ],
+            ),
+            child: Container(
+              height: 148,
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0x88FFF3C4), width: 1),
+                gradient: const RadialGradient(
+                  center: Alignment(0, -0.1),
+                  radius: 1.05,
+                  colors: [Color(0xFF4D463D), Color(0xFF2E2923), Color(0xFF1E1A16)],
+                ),
+              ),
+              child: const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'SAMSUNG',
+                      style: TextStyle(
+                        color: Color(0xFFFFFBF0),
+                        fontSize: 38,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 3.0,
+                        shadows: [
+                          Shadow(color: Color(0xCCFFF3C4), blurRadius: 18),
+                          Shadow(color: Color(0xAA000000), offset: Offset(0, 2), blurRadius: 4),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 10),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.smartphone, color: Color(0xFFFFFBF0), size: 20),
+                        SizedBox(width: 8),
+                        Text(
+                          'Win Mobile',
+                          style: TextStyle(
+                            color: Color(0xFFFFFBF0),
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        // Lit recessed base plinth
+        Container(
+          height: 10,
+          margin: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFCBB182), Color(0xFF7B6745), Color(0xFF423624)],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-class PostFlipSheet extends StatefulWidget {
-  final BloggerPost post;
-  const PostFlipSheet({super.key, required this.post});
-
-  @override
-  State<PostFlipSheet> createState() => _PostFlipSheetState();
-}
-
-class _PostFlipSheetState extends State<PostFlipSheet> {
-  bool _back = false;
+class _PhoneShelfFallback extends StatelessWidget {
+  final String label;
+  const _PhoneShelfFallback({required this.label});
 
   @override
   Widget build(BuildContext context) {
-    final frontUrl = widget.post.images.isNotEmpty ? widget.post.images.first : null;
-    final backUrl = widget.post.images.length > 1 ? widget.post.images[1] : frontUrl;
-    final activeUrl = _back ? backUrl : frontUrl;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+    return Container(
+      color: const Color(0xFF1D2A38),
+      alignment: Alignment.center,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            widget.post.title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          const Icon(Icons.smartphone, color: Color(0xFFFFF3C4), size: 24),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 8.5)),
+        ],
+      ),
+    );
+  }
+}
+
+class BloggerPostDetailPage extends StatefulWidget {
+  final BloggerPhoneItem item;
+  final bool isNight;
+  const BloggerPostDetailPage({super.key, required this.item, required this.isNight});
+
+  @override
+  State<BloggerPostDetailPage> createState() => _BloggerPostDetailPageState();
+}
+
+class _BloggerPostDetailPageState extends State<BloggerPostDetailPage> {
+  bool _showBack = false;
+
+  Future<void> _openBrowser() async {
+    final uri = Uri.parse(widget.item.url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final imgs = widget.item.images;
+    final frontUrl = imgs.isNotEmpty ? imgs.first : null;
+    final backUrl = imgs.length > 1 ? imgs[1] : frontUrl;
+    final activeUrl = _showBack ? backUrl : frontUrl;
+
+    return Scaffold(
+      backgroundColor: widget.isNight ? const Color(0xFF0A0C10) : const Color(0xFFF1F5F9),
+      appBar: AppBar(
+        title: Text(widget.item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            tooltip: 'Open in Blogger',
+            onPressed: _openBrowser,
+            icon: const Icon(Icons.open_in_browser),
           ),
-          const SizedBox(height: 12),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
           GestureDetector(
-            onTap: () => setState(() => _back = !_back),
+            onTap: () => setState(() => _showBack = !_showBack),
             child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: _back ? math.pi : 0),
-              duration: const Duration(milliseconds: 380),
+              tween: Tween(begin: 0, end: _showBack ? math.pi : 0),
+              duration: const Duration(milliseconds: 420),
               builder: (context, angle, _) {
                 final isUnder = angle > math.pi / 2;
                 return Transform(
@@ -676,18 +782,19 @@ class _PostFlipSheetState extends State<PostFlipSheet> {
                     alignment: Alignment.center,
                     transform: Matrix4.identity()..rotateY(isUnder ? math.pi : 0),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: SizedBox(
-                        height: 220,
-                        width: double.infinity,
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        height: 300,
+                        color: const Color(0xFF1E1A16),
                         child: InteractiveViewer(
                           child: activeUrl != null
                               ? Image.network(
                                   activeUrl,
                                   fit: BoxFit.contain,
-                                  errorBuilder: (_, __, ___) => _PostPlaceholder(),
+                                  errorBuilder: (_, __, ___) =>
+                                      _PhoneShelfFallback(label: widget.item.fallbackLabel),
                                 )
-                              : _PostPlaceholder(),
+                              : _PhoneShelfFallback(label: widget.item.fallbackLabel),
                         ),
                       ),
                     ),
@@ -697,79 +804,30 @@ class _PostFlipSheetState extends State<PostFlipSheet> {
             ),
           ),
           const SizedBox(height: 10),
-          Text(
-            widget.post.summary,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5),
-          ),
-          const SizedBox(height: 12),
-          Text(_back ? 'Back photo · Tap to flip' : 'Front photo · Tap to flip'),
-        ],
-      ),
-    );
-  }
-}
-
-class _BeveledCounterBox extends StatelessWidget {
-  final Widget child;
-  final double radius;
-  final Color rimTop;
-  final Color rimBottom;
-  final Color glowColor;
-  final double lipHeight;
-
-  const _BeveledCounterBox({
-    required this.child,
-    required this.radius,
-    required this.rimTop,
-    required this.rimBottom,
-    required this.glowColor,
-    required this.lipHeight,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
-          BoxShadow(color: glowColor, blurRadius: 24, offset: Offset(0, lipHeight + 2)),
-        ],
-      ),
-      child: Column(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(radius),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: Stack(
-                children: [
-                  child,
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(radius),
-                          border: Border.all(color: rimTop.withOpacity(0.9), width: 1.8),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+          Center(
+            child: Text(
+              _showBack ? 'Back View · Tap card to flip' : 'Front View · Tap card to flip',
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
+          const SizedBox(height: 16),
           Container(
-            height: lipHeight,
-            margin: const EdgeInsets.symmetric(horizontal: 6),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius * 0.55)),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [rimTop.withOpacity(0.75), rimBottom],
-              ),
+              color: const Color(0xFF231E18),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0x88FFF3C4)),
             ),
+            child: Text(
+              widget.item.summary,
+              style: const TextStyle(color: Color(0xFFFFFBF0), height: 1.45),
+            ),
+          ),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: _openBrowser,
+            icon: const Icon(Icons.public),
+            label: const Text('Blogger ထဲတွင် ဖွင့်ရန်'),
           ),
         ],
       ),
@@ -777,67 +835,43 @@ class _BeveledCounterBox extends StatelessWidget {
   }
 }
 
-class _BlueGlassShelfPainter extends CustomPainter {
+class _GlassShowcasePainter extends CustomPainter {
   final bool isNight;
-  _BlueGlassShelfPainter({required this.isNight});
+  _GlassShowcasePainter({required this.isNight});
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final bg = Paint()
+    final bgPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isNight
-            ? [const Color(0xFF67B7E8), const Color(0xFF2563EB), const Color(0xFF0F295E)]
-            : [const Color(0xFFEAF7FF), const Color(0xFF9ED4F7), const Color(0xFF60A5FA)],
+            ? [
+                const Color(0xFF283A39).withOpacity(0.85),
+                const Color(0xFF1A2525).withOpacity(0.75),
+                const Color(0xFF334242).withOpacity(0.8),
+              ]
+            : [
+                const Color(0xFFDDE7E6).withOpacity(0.9),
+                const Color(0xFFC5D2D1).withOpacity(0.65),
+                const Color(0xFFE7EFEF).withOpacity(0.85),
+              ],
       ).createShader(rect);
-    canvas.drawRect(rect, bg);
+    canvas.drawRect(rect, bgPaint);
 
-    final shelf = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Colors.white.withOpacity(0.85), const Color(0xFF0284C7).withOpacity(0.35)],
-      ).createShader(Rect.fromLTWH(0, size.height - 22, size.width, 22));
-    canvas.drawRect(Rect.fromLTWH(0, size.height - 22, size.width, 22), shelf);
+    final glassEdgePaint = Paint()
+      ..color = const Color(0xFF1F423F)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.2;
+    canvas.drawLine(const Offset(0, 1.5), Offset(size.width, 1.5), glassEdgePaint);
+    canvas.drawLine(const Offset(1.5, 0), Offset(1.5, size.height), glassEdgePaint);
+    canvas.drawLine(Offset(size.width - 1.5, 0), Offset(size.width - 1.5, size.height), glassEdgePaint);
   }
 
   @override
-  bool shouldRepaint(covariant _BlueGlassShelfPainter oldDelegate) =>
+  bool shouldRepaint(covariant _GlassShowcasePainter oldDelegate) =>
       oldDelegate.isNight != isNight;
-}
-
-class _BlueOvalPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(4, 6, size.width - 8, size.height - 12);
-    canvas.drawOval(
-      rect.shift(const Offset(0, 5)),
-      Paint()
-        ..color = const Color(0x88000000)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-    );
-    canvas.drawOval(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF3B82F6), Color(0xFF163A9C), Color(0xFF081747)],
-        ).createShader(rect),
-    );
-    canvas.drawOval(
-      rect,
-      Paint()
-        ..color = Colors.white.withOpacity(0.9)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _BrandChip extends StatelessWidget {
@@ -849,13 +883,13 @@ class _BrandChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 58,
+      width: 56,
       height: 24,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Colors.white30),
+        border: Border.all(color: Colors.white38),
       ),
       child: Text(
         label,
@@ -870,7 +904,11 @@ class _ContactRow extends StatelessWidget {
   final String text;
   final VoidCallback onTap;
 
-  const _ContactRow({required this.dotColor, required this.text, required this.onTap});
+  const _ContactRow({
+    required this.dotColor,
+    required this.text,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -886,7 +924,7 @@ class _ContactRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: dotColor,
               shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: dotColor.withOpacity(0.75), blurRadius: 5)],
+              boxShadow: [BoxShadow(color: dotColor.withOpacity(0.7), blurRadius: 5)],
             ),
           ),
           const SizedBox(width: 7),
