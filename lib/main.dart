@@ -224,7 +224,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
             Uri.parse(WinMobileStorefront.feedUrl),
             headers: const {'User-Agent': 'Mozilla/5.0 WinMobileApp'},
           )
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 15));
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body) as Map<String, dynamic>;
@@ -324,7 +324,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
             child: ListView(
               padding: const EdgeInsets.fromLTRB(12, 14, 12, 24),
               children: [
-                // 1. WIN Mobile 3D ဆိုင်းဘုတ် (Blue Neon Frame + 3D Extruded Text)
+                // 1. WIN Mobile 3D ဆိုင်းဘုတ် (WIN စာလုံး ပိုကြီး)
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
@@ -339,7 +339,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                     ],
                   ),
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(17),
                       gradient: const LinearGradient(
@@ -355,26 +355,25 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            // 3D Extruded WIN
                             const Text(
                               'WIN',
                               style: TextStyle(
                                 fontFamily: 'Georgia',
                                 color: Color(0xFF0F172A),
-                                fontSize: 44,
+                                fontSize: 56,
                                 fontWeight: FontWeight.w900,
-                                letterSpacing: 0.5,
+                                height: 1.0,
+                                letterSpacing: 0.4,
                                 shadows: [
-                                  Shadow(color: Color(0xFF334155), offset: Offset(1, 2), blurRadius: 0),
-                                  Shadow(color: Color(0xFF1E293B), offset: Offset(2, 4), blurRadius: 0),
-                                  Shadow(color: Color(0xFF0F172A), offset: Offset(3, 6), blurRadius: 2),
+                                  Shadow(color: Color(0xFF334155), offset: Offset(1.5, 2.5), blurRadius: 0),
+                                  Shadow(color: Color(0xFF1E293B), offset: Offset(3, 5), blurRadius: 0),
+                                  Shadow(color: Color(0xFF0F172A), offset: Offset(4, 7), blurRadius: 3),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 4),
-                            // 3D Beveled Mobile Badge
+                            const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(10),
                                 gradient: const LinearGradient(
@@ -392,18 +391,14 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                                 style: TextStyle(
                                   fontFamily: 'Georgia',
                                   color: Colors.white,
-                                  fontSize: 23,
+                                  fontSize: 22,
                                   fontWeight: FontWeight.w800,
-                                  shadows: [
-                                    Shadow(color: Colors.black54, offset: Offset(1, 2), blurRadius: 2),
-                                  ],
                                 ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 3),
-                        // 3D Burmese Subtitle
+                        const SizedBox(height: 4),
                         const Text(
                           'အာမခံ second ဖုန်းရောင်းဝယ်ရေး',
                           textAlign: TextAlign.center,
@@ -471,7 +466,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                 ),
                 const SizedBox(height: 20),
 
-                // 2. Blue LED 3D မှန်ကောင်တာ (Manual-only Smooth Carousel + Back Peek)
+                // 2. Blue LED 3D မှန်ကောင်တာ (အောက်ကောင်တာပုံး ပိုမြင့်)
                 _BlueLedGlassCounter(
                   items: _items,
                   scrollPos: _scrollPos,
@@ -484,7 +479,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                 ),
                 const SizedBox(height: 22),
 
-                // 3. Blue Neon Contact Card
+                // 3. Blue Neon Contact Card (Brand Logos)
                 Container(
                   padding: const EdgeInsets.all(2.2),
                   decoration: BoxDecoration(
@@ -511,11 +506,11 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                     ),
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           flex: 4,
                           child: Column(
                             children: [
-                              Text(
+                              const Text(
                                 'Win mobile',
                                 style: TextStyle(
                                   fontFamily: 'Georgia',
@@ -524,22 +519,29 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                                   fontSize: 14,
                                 ),
                               ),
-                              SizedBox(height: 10),
+                              const SizedBox(height: 10),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  _BrandChip(label: 'SAMSUNG', color: Color(0xFF1D4ED8)),
+                                children: const [
+                                  _SamsungLogoChip(),
                                   SizedBox(width: 6),
-                                  _BrandChip(label: '', color: Color(0xFF0F172A)),
+                                  _AppleLogoChip(),
                                 ],
                               ),
-                              SizedBox(height: 6),
+                              const SizedBox(height: 6),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  _BrandChip(label: 'vivo', color: Color(0xFF0284C7)),
+                                children: const [
+                                  _BrandLogoChip(
+                                    label: 'vivo',
+                                    gradient: [Color(0xFF0284C7), Color(0xFF0369A1)],
+                                    italic: true,
+                                  ),
                                   SizedBox(width: 6),
-                                  _BrandChip(label: 'MI', color: Color(0xFFEA580C)),
+                                  _BrandLogoChip(
+                                    label: 'MI',
+                                    gradient: [Color(0xFFF97316), Color(0xFFC2410C)],
+                                  ),
                                 ],
                               ),
                             ],
@@ -594,6 +596,92 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
   }
 }
 
+class _SamsungLogoChip extends StatelessWidget {
+  const _SamsungLogoChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 64,
+      height: 25,
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1D4ED8), Color(0xFF1E3A8A)],
+        ),
+        border: Border.all(color: Colors.white54, width: 1),
+      ),
+      child: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          'SAMSUNG',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 9.5,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.6,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AppleLogoChip extends StatelessWidget {
+  const _AppleLogoChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 52,
+      height: 25,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(6),
+        color: const Color(0xFF0F172A),
+        border: Border.all(color: Colors.white54, width: 1),
+      ),
+      child: const Icon(Icons.apple, color: Colors.white, size: 18),
+    );
+  }
+}
+
+class _BrandLogoChip extends StatelessWidget {
+  final String label;
+  final List<Color> gradient;
+  final bool italic;
+
+  const _BrandLogoChip({
+    required this.label,
+    required this.gradient,
+    this.italic = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 58,
+      height: 25,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(6),
+        gradient: LinearGradient(colors: gradient),
+        border: Border.all(color: Colors.white38),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.w900,
+          fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+        ),
+      ),
+    );
+  }
+}
+
 class _BlueLedGlassCounter extends StatelessWidget {
   final List<BloggerPhoneItem> items;
   final double scrollPos;
@@ -624,7 +712,6 @@ class _BlueLedGlassCounter extends StatelessWidget {
 
     return Column(
       children: [
-        // Top Blue LED Glow Strip
         Container(
           height: 7,
           margin: const EdgeInsets.symmetric(horizontal: 26),
@@ -640,11 +727,11 @@ class _BlueLedGlassCounter extends StatelessWidget {
         ),
         const SizedBox(height: 4),
 
-        // Glass Display Case (အောက်ကောင်တာထက် နည်းနည်းတို/ကျဉ်း)
+        // Glass Display Case (138px - shorter than bottom cabinet)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Container(
-            height: 156,
+            height: 138,
             width: double.infinity,
             decoration: BoxDecoration(
               border: Border.all(color: const Color(0xFF60A5FA), width: 2.5),
@@ -676,17 +763,16 @@ class _BlueLedGlassCounter extends StatelessWidget {
                   return Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      // 6th+ phone peeking behind center
                       if (backItem != null)
                         Align(
                           alignment: Alignment.topCenter,
                           child: Padding(
-                            padding: const EdgeInsets.only(top: 4),
+                            padding: const EdgeInsets.only(top: 3),
                             child: GestureDetector(
                               onTap: () => onSelectItem(backItem),
                               child: SizedBox(
-                                width: 46,
-                                height: 38,
+                                width: 44,
+                                height: 34,
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(6),
                                   child: _PhoneCardVisual(item: backItem, compact: true),
@@ -696,7 +782,6 @@ class _BlueLedGlassCounter extends StatelessWidget {
                           ),
                         ),
 
-                      // Front 5 phones with manual smooth drag
                       ...orderedOffsets.map((offset) {
                         final pos = offset - frac;
                         final dist = pos.abs().clamp(0.0, 2.5);
@@ -704,10 +789,10 @@ class _BlueLedGlassCounter extends StatelessWidget {
                         final itemIdx = (baseIdx + offset + total) % total;
                         final item = items[itemIdx];
 
-                        final cardW = 54.0 + (focus * 14.0);
-                        final cardH = 78.0 + (focus * 18.0);
+                        final cardW = 52.0 + (focus * 13.0);
+                        final cardH = 70.0 + (focus * 16.0);
                         final centerX = (w * 0.5) + (pos * (w * 0.185));
-                        final bottomY = 16.0 + (focus * 7.0);
+                        final bottomY = 14.0 + (focus * 6.0);
 
                         return Positioned(
                           left: centerX - (cardW / 2),
@@ -742,7 +827,7 @@ class _BlueLedGlassCounter extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         color: Color(0xFF0F172A),
-                                        fontSize: 6.6,
+                                        fontSize: 6.5,
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
@@ -754,7 +839,6 @@ class _BlueLedGlassCounter extends StatelessWidget {
                         );
                       }),
 
-                      // Feed status badge
                       Positioned(
                         top: 6,
                         left: 8,
@@ -775,7 +859,6 @@ class _BlueLedGlassCounter extends StatelessWidget {
                         ),
                       ),
 
-                      // Refresh button
                       Positioned(
                         top: 6,
                         right: 8,
@@ -799,7 +882,6 @@ class _BlueLedGlassCounter extends StatelessWidget {
                         ),
                       ),
 
-                      // Glass shelf lip
                       Align(
                         alignment: Alignment.bottomCenter,
                         child: Container(
@@ -821,7 +903,7 @@ class _BlueLedGlassCounter extends StatelessWidget {
           ),
         ),
 
-        // Blue 3D Beveled Cabinet (SAMSUNG · Win Mobile)
+        // Lower Blue 3D Cabinet (228px - taller than glass showcase)
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
@@ -845,7 +927,7 @@ class _BlueLedGlassCounter extends StatelessWidget {
               ],
             ),
             child: Container(
-              height: 162,
+              height: 228,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(color: const Color(0xFF60A5FA), width: 1),
@@ -860,7 +942,7 @@ class _BlueLedGlassCounter extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 8),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(color: Colors.white.withOpacity(0.85), width: 2.4),
@@ -872,26 +954,26 @@ class _BlueLedGlassCounter extends StatelessWidget {
                         'SAMSUNG',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 28,
+                          fontSize: 30,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 2.2,
+                          letterSpacing: 2.4,
                           shadows: [
                             Shadow(color: Color(0xFF60A5FA), blurRadius: 12),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.check_box_outlined, color: Colors.white, size: 22),
+                        Icon(Icons.check_box_outlined, color: Colors.white, size: 23),
                         SizedBox(width: 8),
                         Text(
                           'Win Mobile',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 21,
+                            fontSize: 22,
                             fontWeight: FontWeight.w700,
                             shadows: [
                               Shadow(color: Color(0xFF38BDF8), blurRadius: 10),
@@ -907,7 +989,6 @@ class _BlueLedGlassCounter extends StatelessWidget {
           ),
         ),
 
-        // Bottom Blue Neon Under-glow Bar
         Container(
           height: 10,
           margin: const EdgeInsets.symmetric(horizontal: 10),
@@ -1145,31 +1226,6 @@ class _BloggerPostDetailPageState extends State<BloggerPostDetailPage> {
             label: const Text('Blogger ထဲတွင် ဖွင့်ရန်'),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _BrandChip extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const _BrandChip({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 56,
-      height: 24,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Colors.white38),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
       ),
     );
   }
