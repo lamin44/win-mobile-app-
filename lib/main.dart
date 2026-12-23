@@ -71,6 +71,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
     with SingleTickerProviderStateMixin {
   late final AnimationController _shelfAnim;
   bool _loading = false;
+  String _feedStatus = 'Offline (6)';
   List<BloggerPhoneItem> _items = _fallbackItems;
 
   static const List<BloggerPhoneItem> _fallbackItems = [
@@ -95,7 +96,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
       summary: 'Camera & Display Tested · အာမခံ second ဖုန်း',
       url: 'https://winmobile00.blogspot.com/?m=1',
       images: [],
-      fallbackLabel: 'Google pixel 10 pro',
+      fallbackLabel: 'Pixel 10 pro',
       artStyle: PhoneArtStyle.pixel10Pro,
     ),
     BloggerPhoneItem(
@@ -113,6 +114,14 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
       images: [],
       fallbackLabel: 'iPhone 13 pro',
       artStyle: PhoneArtStyle.iphone13Pro,
+    ),
+    BloggerPhoneItem(
+      title: 'Galaxy S24 Ultra · Win Mobile',
+      summary: 'နောက်တန်း Stock Unit · အာမခံ second ဖုန်း',
+      url: 'https://winmobile00.blogspot.com/?m=1',
+      images: [],
+      fallbackLabel: 'S24 Ultra',
+      artStyle: PhoneArtStyle.pixel10Pro,
     ),
   ];
 
@@ -142,11 +151,40 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
     return PhoneArtStyle.values[index % PhoneArtStyle.values.length];
   }
 
+  List<String> _extractImages(Map raw, String contentHtml) {
+    final found = <String>{};
+
+    // 1. HTML img tags (src & data-src)
+    for (final m in RegExp(r'''<img[^>]+(?:src|data-src)=["']([^"']+)["']''', caseSensitive: false)
+        .allMatches(contentHtml)) {
+      var u = (m.group(1) ?? '').replaceAll('&amp;', '&').trim();
+      if (u.startsWith('//')) u = 'https:$u';
+      if (u.startsWith('http')) found.add(u);
+    }
+
+    // 2. Blogger media$thumbnail
+    final thumb = raw['media\$thumbnail'];
+    if (thumb is Map && thumb['url'] != null) {
+      var u = thumb['url'].toString().replaceAll('&amp;', '&').trim();
+      if (u.startsWith('//')) u = 'https:$u';
+      if (u.startsWith('http')) {
+        // Upgrade small Blogger thumb size if possible
+        u = u.replaceFirst(RegExp(r'/s\d+(-c)?/'), '/s800/');
+        found.add(u);
+      }
+    }
+
+    return found.toList();
+  }
+
   Future<void> _loadBloggerFeed() async {
     setState(() => _loading = true);
     try {
       final res = await http
-          .get(Uri.parse(WinMobileStorefront.feedUrl))
+          .get(
+            Uri.parse(WinMobileStorefront.feedUrl),
+            headers: const {'User-Agent': 'Mozilla/5.0 WinMobileApp'},
+          )
           .timeout(const Duration(seconds: 12));
 
       if (res.statusCode == 200) {
@@ -164,15 +202,7 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                   '')
               .toString();
 
-          final imgs = RegExp(
-            r'''<img[^>]+src=["']([^"']+)["']''',
-            caseSensitive: false,
-          )
-              .allMatches(contentHtml)
-              .map((m) => (m.group(1) ?? '').replaceAll('&amp;', '&'))
-              .where((u) => u.startsWith('http'))
-              .toSet()
-              .toList();
+          final imgs = _extractImages(raw, contentHtml);
 
           String altUrl = 'https://winmobile00.blogspot.com/?m=1';
           final links = (raw['link'] as List?) ?? const [];
@@ -205,11 +235,16 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
         }
 
         if (mounted && parsed.isNotEmpty) {
-          setState(() => _items = parsed);
+          setState(() {
+            _items = parsed;
+            _feedStatus = 'Live (${parsed.length})';
+          });
         }
       }
     } catch (_) {
-      // Keep offline fallback items
+      if (mounted) {
+        setState(() => _feedStatus = 'Offline (${_items.length})');
+      }
     } finally {
       if (mounted) {
         setState(() => _loading = false);
@@ -360,12 +395,13 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                 ),
                 const SizedBox(height: 24),
 
-                // 2. Bronze/LED 3D မှန်ကောင်တာ (ရှေ့ ၅ လုံး + ၅ လုံးထက်ပိုရင် နောက်တန်းမှာ ပေါ်မယ်)
+                // 2. Bronze/LED 3D မှန်ကောင်တာ (ရှေ့ ၅ လုံး + ၅ လုံးထက်ပိုရင် နောက်ဖက်မှာ ထောင်ပေါ်မယ်)
                 _AnimatedBronzeGlassCounter(
                   isNight: isNight,
                   items: _items,
                   animation: _shelfAnim,
                   loading: _loading,
+                  feedStatus: _feedStatus,
                   onRefresh: _loadBloggerFeed,
                   onSelectItem: _openDetail,
                 ),
@@ -488,6 +524,7 @@ class _AnimatedBronzeGlassCounter extends StatelessWidget {
   final List<BloggerPhoneItem> items;
   final Animation<double> animation;
   final bool loading;
+  final String feedStatus;
   final VoidCallback onRefresh;
   final ValueChanged<BloggerPhoneItem> onSelectItem;
 
@@ -496,6 +533,7 @@ class _AnimatedBronzeGlassCounter extends StatelessWidget {
     required this.items,
     required this.animation,
     required this.loading,
+    required this.feedStatus,
     required this.onRefresh,
     required this.onSelectItem,
   });
@@ -509,7 +547,7 @@ class _AnimatedBronzeGlassCounter extends StatelessWidget {
       children: [
         // Back small glass showcase lip
         Container(
-          width: MediaQuery.of(context).size.width * 0.62,
+          width: MediaQuery.of(context).size.width * 0.64,
           height: 18,
           decoration: BoxDecoration(
             border: const Border(
@@ -528,36 +566,82 @@ class _AnimatedBronzeGlassCounter extends StatelessWidget {
           ),
         ),
 
-        // Main Tempered Glass Display Case (ပိုကြီးထားတဲ့ 3D Counter)
+        // Main Tempered Glass Display Case
         SizedBox(
-          height: 168,
+          height: 174,
           width: double.infinity,
           child: CustomPaint(
             painter: _GlassShowcasePainter(isNight: isNight),
             child: Stack(
               children: [
-                // Back Row (၅ လုံးထက်ပိုရင် နောက်မှာ ပေါ်မယ့် ဖုန်းများ)
+                // Back Row (၅ လုံးထက်ပိုရင် နောက်ဖက်မှာ ထောင်ပေါ်မယ့် ဖုန်းများ)
                 if (backItems.isNotEmpty)
                   Positioned(
-                    top: 6,
-                    left: 26,
-                    right: 44,
-                    height: 68,
-                    child: IgnorePointer(
-                      ignoring: false,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: backItems.take(5).map((item) {
-                          final imgUrl = item.images.isNotEmpty ? item.images.first : null;
-                          return Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
-                              child: GestureDetector(
-                                onTap: () => onSelectItem(item),
-                                child: Opacity(
-                                  opacity: 0.68,
-                                  child: Transform.scale(
-                                    scale: 0.82,
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 62,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: backItems.take(3).map((item) {
+                        final imgUrl = item.images.isNotEmpty ? item.images.first : null;
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: GestureDetector(
+                            onTap: () => onSelectItem(item),
+                            child: SizedBox(
+                              width: 44,
+                              height: 54,
+                              child: Opacity(
+                                opacity: 0.92,
+                                child: imgUrl != null
+                                    ? ClipRRect(
+                                        borderRadius: BorderRadius.circular(7),
+                                        child: Image.network(
+                                          imgUrl,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) =>
+                                              _PhoneBodyArt(style: item.artStyle),
+                                        ),
+                                      )
+                                    : _PhoneBodyArt(style: item.artStyle),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+
+                // Front Row (ရှေ့မှာ ဖုန်း ၅ လုံးပဲ — slim & balanced)
+                Positioned.fill(
+                  top: 38,
+                  bottom: 18,
+                  left: 10,
+                  right: 10,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: List.generate(frontItems.length, (i) {
+                      final item = frontItems[i];
+                      final imgUrl = item.images.isNotEmpty ? item.images.first : null;
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: AnimatedBuilder(
+                            animation: animation,
+                            builder: (context, child) {
+                              final phase = (animation.value * math.pi * 2) + (i * 0.85);
+                              final dy = math.sin(phase) * 2.2;
+                              return Transform.translate(offset: Offset(0, dy), child: child);
+                            },
+                            child: GestureDetector(
+                              onTap: () => onSelectItem(item),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  SizedBox(
+                                    height: 88,
+                                    width: 46,
                                     child: imgUrl != null
                                         ? ClipRRect(
                                             borderRadius: BorderRadius.circular(8),
@@ -570,57 +654,9 @@ class _AnimatedBronzeGlassCounter extends StatelessWidget {
                                           )
                                         : _PhoneBodyArt(style: item.artStyle),
                                   ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ),
-
-                // Front Row (ရှေ့မှာ ဖုန်း ၅ လုံးပဲ ထားမယ်)
-                Positioned.fill(
-                  top: 26,
-                  bottom: 18,
-                  left: 8,
-                  right: 8,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: List.generate(frontItems.length, (i) {
-                      final item = frontItems[i];
-                      final imgUrl = item.images.isNotEmpty ? item.images.first : null;
-                      return Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: AnimatedBuilder(
-                            animation: animation,
-                            builder: (context, child) {
-                              final phase = (animation.value * math.pi * 2) + (i * 0.85);
-                              final dy = math.sin(phase) * 2.5;
-                              return Transform.translate(offset: Offset(0, dy), child: child);
-                            },
-                            child: GestureDetector(
-                              onTap: () => onSelectItem(item),
-                              child: Column(
-                                children: [
-                                  Expanded(
-                                    child: imgUrl != null
-                                        ? ClipRRect(
-                                            borderRadius: BorderRadius.circular(9),
-                                            child: Image.network(
-                                              imgUrl,
-                                              width: double.infinity,
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) =>
-                                                  _PhoneBodyArt(style: item.artStyle),
-                                            ),
-                                          )
-                                        : _PhoneBodyArt(style: item.artStyle),
-                                  ),
                                   const SizedBox(height: 3),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                     decoration: BoxDecoration(
                                       color: Colors.white.withOpacity(0.92),
                                       borderRadius: BorderRadius.circular(4),
@@ -631,7 +667,7 @@ class _AnimatedBronzeGlassCounter extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         color: Color(0xFF0F172A),
-                                        fontSize: 7.5,
+                                        fontSize: 7.2,
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
@@ -646,7 +682,24 @@ class _AnimatedBronzeGlassCounter extends StatelessWidget {
                   ),
                 ),
 
-                // Refresh button
+                // Status badge (top-left)
+                Positioned(
+                  top: 6,
+                  left: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1F423F).withOpacity(0.88),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      feedStatus,
+                      style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+
+                // Refresh button (top-right)
                 Positioned(
                   top: 6,
                   right: 8,
@@ -807,8 +860,8 @@ class _PhoneBodyPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final bodyRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(6, 2, size.width - 12, size.height - 4),
-      const Radius.circular(10),
+      Rect.fromLTWH(2, 2, size.width - 4, size.height - 4),
+      const Radius.circular(8),
     );
 
     List<Color> colors;
@@ -842,30 +895,30 @@ class _PhoneBodyPainter extends CustomPainter {
     canvas.drawRRect(
       bodyRect,
       Paint()
-        ..color = Colors.white.withOpacity(0.65)
+        ..color = Colors.white.withOpacity(0.7)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
+        ..strokeWidth = 1.1,
     );
 
     final camPaint = Paint()..color = const Color(0xFF0F172A);
     final lensPaint = Paint()..color = const Color(0xFF38BDF8);
     if (style == PhoneArtStyle.pixel10Pro) {
       final bar = RRect.fromRectAndRadius(
-        Rect.fromLTWH(8, 12, size.width - 16, 13),
-        const Radius.circular(6),
+        Rect.fromLTWH(5, 11, size.width - 10, 11),
+        const Radius.circular(5),
       );
       canvas.drawRRect(bar, camPaint);
-      canvas.drawCircle(Offset(size.width * 0.36, 18.5), 3.2, lensPaint);
-      canvas.drawCircle(Offset(size.width * 0.64, 18.5), 3.2, lensPaint);
+      canvas.drawCircle(Offset(size.width * 0.36, 16.5), 2.5, lensPaint);
+      canvas.drawCircle(Offset(size.width * 0.64, 16.5), 2.5, lensPaint);
     } else {
       final bump = RRect.fromRectAndRadius(
-        Rect.fromLTWH(10, 6, 20, 20),
-        const Radius.circular(6),
+        Rect.fromLTWH(6, 6, 16, 16),
+        const Radius.circular(5),
       );
       canvas.drawRRect(bump, camPaint);
-      canvas.drawCircle(const Offset(16, 12), 2.8, lensPaint);
-      canvas.drawCircle(const Offset(16, 20), 2.8, lensPaint);
-      canvas.drawCircle(const Offset(25, 16), 2.8, lensPaint);
+      canvas.drawCircle(const Offset(11, 11), 2.2, lensPaint);
+      canvas.drawCircle(const Offset(11, 17), 2.2, lensPaint);
+      canvas.drawCircle(const Offset(18, 14), 2.2, lensPaint);
     }
   }
 
