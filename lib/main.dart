@@ -464,7 +464,14 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
+
+                // 1.5 LED Marquee Running Board (ဆိုင်းဘုတ်နဲ့ မှန်ဘောင်ကြား)
+                const _LedMarqueeBoard(
+                  message:
+                      'အာမခံ : Software + Hardware (တစ်ပတ်)        ဖုန်းတစ်လုံးနဲ့အထက် 10% discount / ဖုန်းနှစ်လုံးနဲ့အထက် 10% + delivery free',
+                ),
+                const SizedBox(height: 12),
 
                 // 2. Blue LED 3D မှန်ကောင်တာ (အောက်ကောင်တာပုံး ပိုမြင့်)
                 _BlueLedGlassCounter(
@@ -594,6 +601,177 @@ class _WinMobileStorefrontState extends State<WinMobileStorefront>
       ),
     );
   }
+}
+
+class _LedMarqueeBoard extends StatefulWidget {
+  final String message;
+  const _LedMarqueeBoard({required this.message});
+
+  @override
+  State<_LedMarqueeBoard> createState() => _LedMarqueeBoardState();
+}
+
+class _LedMarqueeBoardState extends State<_LedMarqueeBoard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 16),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fullText = '${widget.message}          •          ';
+    const textStyle = TextStyle(
+      color: Color(0xFFFFE066),
+      fontSize: 13.5,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 0.6,
+      shadows: [
+        Shadow(color: Color(0xFFFF9F1C), blurRadius: 8),
+        Shadow(color: Color(0xCC38BDF8), blurRadius: 14),
+      ],
+    );
+
+    return Container(
+      height: 36,
+      padding: const EdgeInsets.all(2.2),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF38BDF8), Color(0xFF1D4ED8), Color(0xFF38BDF8)],
+        ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x8838BDF8), blurRadius: 12, spreadRadius: 0.5),
+        ],
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          color: const Color(0xFF040914),
+          border: Border.all(color: const Color(0xFF1E3A8A), width: 1),
+        ),
+        child: Stack(
+          children: [
+            // Subtle LED dot-matrix background
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _LedMatrixPainter(),
+              ),
+            ),
+            // Running text marquee
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final painter = TextPainter(
+                    text: TextSpan(text: fullText, style: textStyle),
+                    textDirection: TextDirection.ltr,
+                    maxLines: 1,
+                  )..layout();
+                  final textWidth = painter.width;
+
+                  return AnimatedBuilder(
+                    animation: _ctrl,
+                    builder: (context, _) {
+                      final offsetX = -(_ctrl.value * textWidth);
+                      return Transform.translate(
+                        offset: Offset(offsetX, 0),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(fullText, maxLines: 1, softWrap: false, style: textStyle),
+                            Text(fullText, maxLines: 1, softWrap: false, style: textStyle),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+            // Side pulsing LED dots
+            Positioned(
+              left: 6,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (_, __) {
+                    final on = ((_ctrl.value * 16).floor() % 2) == 0;
+                    return Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: on ? const Color(0xFF38BDF8) : const Color(0xFF0C4A6E),
+                        boxShadow: on
+                            ? const [BoxShadow(color: Color(0xFF38BDF8), blurRadius: 8)]
+                            : null,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            Positioned(
+              right: 6,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (_, __) {
+                    final on = ((_ctrl.value * 16).floor() % 2) == 1;
+                    return Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: on ? const Color(0xFF38BDF8) : const Color(0xFF0C4A6E),
+                        boxShadow: on
+                            ? const [BoxShadow(color: Color(0xFF38BDF8), blurRadius: 8)]
+                            : null,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LedMatrixPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0x2238BDF8);
+    const step = 6.0;
+    for (double x = 4; x < size.width; x += step) {
+      for (double y = 4; y < size.height; y += step) {
+        canvas.drawCircle(Offset(x, y), 1.0, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _SamsungLogoChip extends StatelessWidget {
